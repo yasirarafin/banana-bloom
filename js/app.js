@@ -12,10 +12,23 @@
     const ALL_ITEMS = new Map([...FORMS, ...PRODUCTS].map((item) => [item.id, item]));
     const APP_MODE = document.body.dataset.mode === 'stack' ? 'stack' : 'tree';
     const IS_STACK = APP_MODE === 'stack';
-    const MAX_ACTIVE_NODES = IS_STACK ? 32 : 26;
     const DISCOVERY_STORAGE_KEY = 'banana_bloom_discovered_v1';
     const THEME_STORAGE_KEY = 'banana_bloom_theme_v1';
     const SCHEME_STORAGE_KEY = 'banana_bloom_scheme_v1';
+
+    function getMaxActiveNodes() {
+        const isMobile = window.innerWidth <= 640;
+        return isMobile ? 18 : 26;
+    }
+
+    function getStackCapacity() {
+        const r = physics.getNodeRadius(false, false);
+        const effDiam = r * 2 - 4;
+        const usableW = Math.max(240, window.innerWidth - 32);
+        const usableH = Math.max(260, window.innerHeight - (window.innerWidth <= 640 ? 185 : 225));
+        const fit = Math.floor((usableW * usableH) / (effDiam * effDiam * 0.96));
+        return Math.max(30, Math.min(90, fit));
+    }
 
     // =========================================================================
     // Soft Synthesized Web Audio Engine (Zero audio file downloads)
@@ -110,6 +123,58 @@
             osc.stop(now + 0.1);
         }
 
+        playGearTick(charge) {
+            const ctx = this._ensureContext();
+            if (!ctx) return;
+
+            const now = ctx.currentTime;
+            const osc = ctx.createOscillator();
+            const filter = ctx.createBiquadFilter();
+            const gain = ctx.createGain();
+
+            osc.type = 'sawtooth';
+            const startFreq = 220 + charge * 440;
+            osc.frequency.setValueAtTime(startFreq, now);
+            osc.frequency.exponentialRampToValueAtTime(Math.max(85, startFreq * 0.45), now + 0.028);
+
+            filter.type = 'bandpass';
+            filter.frequency.setValueAtTime(950 + charge * 1800, now);
+            filter.Q.setValueAtTime(3.2, now);
+
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.linearRampToValueAtTime(0.06 + charge * 0.04, now + 0.004);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.032);
+
+            osc.connect(filter);
+            filter.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.035);
+        }
+
+        playBlast(charge) {
+            const ctx = this._ensureContext();
+            if (!ctx) return;
+
+            const now = ctx.currentTime;
+            const pop = ctx.createOscillator();
+            const popGain = ctx.createGain();
+            pop.type = 'sine';
+            pop.frequency.setValueAtTime(160 + charge * 80, now);
+            pop.frequency.exponentialRampToValueAtTime(520 + charge * 260, now + 0.12);
+
+            popGain.gain.setValueAtTime(0.0001, now);
+            popGain.gain.linearRampToValueAtTime(0.11, now + 0.015);
+            popGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.16);
+
+            pop.connect(popGain);
+            popGain.connect(ctx.destination);
+            pop.start(now);
+            pop.stop(now + 0.18);
+
+            this.playBloom();
+        }
+
         playCelebration() {
             const ctx = this._ensureContext();
             if (!ctx) return;
@@ -148,15 +213,18 @@
         }
 
         resize() {
-            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            const maxDpr = window.innerWidth <= 640 ? 1.5 : 2;
+            const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
             this.canvas.width = window.innerWidth * dpr;
             this.canvas.height = window.innerHeight * dpr;
             this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         }
 
         burst(x, y, count = 16, speed = 4.6) {
-            for (let i = 0; i < count; i++) {
-                const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.5;
+            if (document.hidden) return;
+            const safeCount = window.innerWidth <= 640 ? Math.min(count, 9) : count;
+            for (let i = 0; i < safeCount; i++) {
+                const angle = (Math.PI * 2 * i) / safeCount + (Math.random() - 0.5) * 0.5;
                 const mag = (0.35 + Math.random() * 0.85) * speed;
                 this.particles.push({
                     x,
@@ -202,6 +270,10 @@
         }
 
         _tick() {
+            if (document.hidden) {
+                this.running = false;
+                return;
+            }
             const ctx = this.ctx;
             ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
 
@@ -259,6 +331,7 @@
     const tapHintEl = document.getElementById('tap-hint');
     const hudBottomEl = document.getElementById('hud-bottom');
     const trackerBtn = document.getElementById('tracker-btn');
+    const trackerCountEl = document.getElementById('tracker-count');
     const trackerText = document.getElementById('tracker-text');
 
     const btnDropTwo = document.getElementById('btn-drop-two');
@@ -272,7 +345,6 @@
 
     const infoCardEl = document.getElementById('info-card');
     const infoCloseBtn = document.getElementById('info-close');
-    const infoWebpEl = document.getElementById('info-webp');
     const infoImgEl = document.getElementById('info-img');
     const infoCategoryEl = document.getElementById('info-category');
     const infoTitleEl = document.getElementById('info-title');
@@ -393,12 +465,11 @@
         el.setAttribute('tabindex', '0');
         el.setAttribute('aria-label', `${item.name} — click to branch, double-click to morph`);
 
+        const webpSrc = solo ? item.webp : (item.webpSm || item.webp);
+
         el.innerHTML = `
             <div class="node-visual">
-                <picture>
-                    <source srcset="${item.webp}" type="image/webp">
-                    <img src="${item.png}" alt="${item.name}" draggable="false" decoding="async">
-                </picture>
+                <img src="${webpSrc}" alt="${item.name}" draggable="false" decoding="async">
             </div>
             <span class="node-label">${item.name}</span>
             <button type="button" class="node-info-btn" title="View ${item.name} details" aria-label="Details for ${item.name}">i</button>
@@ -423,14 +494,12 @@
         physNode.mass = newItem.mass || 1.0;
 
         const el = physNode.el;
-        const source = el.querySelector('source');
         const img = el.querySelector('img');
         const label = el.querySelector('.node-label');
         const infoBtn = el.querySelector('.node-info-btn');
 
-        if (source) source.srcset = newItem.webp;
         if (img) {
-            img.src = newItem.png;
+            img.src = newItem.webpSm || newItem.webp;
             img.alt = newItem.name;
         }
         if (label) label.textContent = newItem.name;
@@ -473,40 +542,59 @@
     function updateTrackerUI() {
         const count = discoveredProductIds.size;
         const total = PRODUCTS.length;
-        trackerText.textContent = `${count} / ${total} Foods Discovered`;
+        if (trackerCountEl) {
+            trackerCountEl.textContent = `${count} / ${total}`;
+        } else if (trackerText) {
+            trackerText.textContent = `${count} / ${total} Foods Discovered`;
+        }
         drawerSubEl.textContent = count === total
             ? 'Every single banana creation has been unlocked! ✨'
-            : `Click or morph nodes in the tree to unlock all ${total} treats (${count} found).`;
+            : `Click or morph nodes to unlock all ${total} treats (${count} found).`;
         renderCollectionGrid();
+    }
+
+    let toastTimer = 0;
+
+    function showToast(message, durationMs = 4200) {
+        if (!celebrationToastEl) return;
+        celebrationToastEl.textContent = message;
+        celebrationToastEl.classList.remove('is-hidden');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+            celebrationToastEl.classList.add('is-hidden');
+        }, durationMs);
     }
 
     function triggerAllDiscoveredCelebration() {
         sound.playCelebration();
         fx.confettiShower();
-        celebrationToastEl.classList.remove('is-hidden');
-        setTimeout(() => {
-            celebrationToastEl.classList.add('is-hidden');
-        }, 5400);
+        showToast(`🎉 All ${PRODUCTS.length} Banana Creations Discovered! Keep flinging & playing ✨`, 5400);
+    }
+
+    function updateStackFullState(isFull) {
+        if (!IS_STACK || !btnDropTwo) return;
+        btnDropTwo.disabled = isFull;
+        const labelSpan = btnDropTwo.querySelector('span:last-child');
+        if (labelSpan) {
+            labelSpan.textContent = isFull ? 'Full ✨' : 'Drop 2';
+        }
     }
 
     function enforceNodeCap() {
-        while (treeMeta.size > MAX_ACTIVE_NODES) {
-            // Find oldest eligible node (leaf-only in Tree mode, oldest fallen in Stack mode)
+        if (IS_STACK) return;
+        const maxNodes = getMaxActiveNodes();
+        while (treeMeta.size > maxNodes) {
+            // Find oldest eligible leaf node in Tree Mode
             let candidate = null;
             for (const meta of treeMeta.values()) {
                 if (meta.nodeId === physics.rootId) continue;
                 if (meta.nodeId === activeInfoNodeId) continue;
-                if (IS_STACK || meta.childrenIds.length === 0) {
+                if (meta.childrenIds.length === 0) {
                     candidate = meta;
                     break;
                 }
             }
             if (!candidate) break;
-
-            if (IS_STACK) {
-                const cPhys = physics.nodes.get(candidate.nodeId);
-                if (cPhys) fx.burst(cPhys.x, cPhys.y, 6, 2.2);
-            }
 
             if (candidate.parentId && treeMeta.has(candidate.parentId)) {
                 const parentMeta = treeMeta.get(candidate.parentId);
@@ -542,10 +630,21 @@
         }
     }
 
-    function spawnTwoChildren(parentNodeId) {
+    function spawnTwoChildren(parentNodeId, charge = 0) {
         const parentMeta = treeMeta.get(parentNodeId);
         const parentPhys = physics.nodes.get(parentNodeId);
         if (!parentMeta || !parentPhys) return;
+
+        if (IS_STACK) {
+            const cap = getStackCapacity();
+            if (treeMeta.size >= cap) {
+                updateStackFullState(true);
+                showToast('Screen is full! Hit Reset to clear & play again ✨', 3600);
+                fx.burst(parentPhys.x, parentPhys.y, 8, 2.8);
+                sound.playBounce(0.75);
+                return;
+            }
+        }
 
         const parentItem = ALL_ITEMS.get(parentMeta.itemId);
         const [itemLeft, itemRight] = pickTwoRandomItems(parentItem, parentMeta.depth);
@@ -557,23 +656,29 @@
             { item: itemRight, side: 1 },
         ];
 
+        const cap = IS_STACK ? getStackCapacity() : Infinity;
+        const vxBoost = 1 + charge * 0.95;
+        const vyBoost = 1 + charge * 0.65;
+
         spawnPair.forEach(({ item, side }) => {
+            if (IS_STACK && treeMeta.size >= cap) return;
+
             nodeSeq += 1;
             const childId = `node-${nodeSeq}`;
             const el = buildNodeElement(item, false, false);
             el.dataset.nodeId = childId;
             stageEl.appendChild(el);
 
-            let launchVx = side * (4.2 + Math.random() * 2.8);
-            let launchVy = -(4.8 + Math.random() * 2.6);
+            let launchVx = side * (4.2 + Math.random() * 2.8) * vxBoost;
+            let launchVy = -(4.8 + Math.random() * 2.6) * vyBoost;
 
             if (IS_STACK) {
                 if (parentPhys.isRoot) {
-                    launchVx = side * (3.6 + Math.random() * 2.8);
-                    launchVy = -(2.8 + Math.random() * 2.2);
+                    launchVx = side * (3.6 + Math.random() * 2.8) * vxBoost;
+                    launchVy = -(2.8 + Math.random() * 2.2) * vyBoost;
                 } else {
-                    launchVx = side * (2.6 + Math.random() * 2.4);
-                    launchVy = -(6.8 + Math.random() * 2.8);
+                    launchVx = side * (2.6 + Math.random() * 2.4) * vxBoost;
+                    launchVy = -(6.8 + Math.random() * 2.8) * vyBoost;
                 }
             }
 
@@ -604,8 +709,17 @@
         });
 
         enforceNodeCap();
-        fx.burst(parentPhys.x, parentPhys.y, 18, 5.2);
-        sound.playBloom();
+        fx.burst(parentPhys.x, parentPhys.y, 18 + Math.round(charge * 22), 5.2 + charge * 3.2);
+        if (charge > 0.08) {
+            sound.playBlast(charge);
+        } else {
+            sound.playBloom();
+        }
+
+        if (IS_STACK && treeMeta.size >= cap) {
+            updateStackFullState(true);
+            showToast('Screen is packed full! Hit Reset to start fresh ✨', 4200);
+        }
     }
 
     function morphNodeToNext(nodeId) {
@@ -624,7 +738,7 @@
         }
     }
 
-    function handleNodeClick(nodeId) {
+    function handleNodeClick(nodeId, charge = 0) {
         const meta = treeMeta.get(nodeId);
         const physNode = physics.nodes.get(nodeId);
         if (!meta || !physNode) return;
@@ -642,25 +756,25 @@
             physics.setRootBloomed();
             setTimeout(() => physNode.el.classList.remove('is-popping'), 520);
 
-            spawnTwoChildren(nodeId);
+            spawnTwoChildren(nodeId, charge);
             return;
         }
 
         // In Stack Mode, clicking any node (top bunch or stacked item) drops 2 more items
         if (IS_STACK) {
-            spawnTwoChildren(nodeId);
+            spawnTwoChildren(nodeId, charge);
             return;
         }
 
         const item = ALL_ITEMS.get(meta.itemId);
 
-        // If node is already expanded:
+        // If node is already expanded in Tree Mode:
         if (meta.childrenIds.length > 0) {
-            if (item && item.kind === 'product') {
-                // Clicking an already-expanded food product morphs it into the next product
+            if (charge > 0.12 || (item && item.kind === 'product')) {
+                // Holding/charging or clicking an expanded food product morphs it
                 morphNodeToNext(nodeId);
             } else {
-                // Clicking an expanded banana form collapses its branch gently
+                // Quick-clicking an expanded banana form collapses its branch gently
                 collapseChildren(nodeId);
                 sound.playBounce(0.5);
             }
@@ -668,7 +782,7 @@
         }
 
         // Otherwise spawn 2 random children!
-        spawnTwoChildren(nodeId);
+        spawnTwoChildren(nodeId, charge);
     }
 
     function handleNodeDoubleClick(nodeId) {
@@ -676,8 +790,7 @@
     }
 
     function populateInfoCard(item, nodeId) {
-        infoWebpEl.srcset = item.webp;
-        infoImgEl.src = item.png;
+        infoImgEl.src = item.webp;
         infoImgEl.alt = item.name;
         infoCategoryEl.textContent = item.category;
         infoTitleEl.textContent = item.name;
@@ -723,10 +836,7 @@
             btn.className = `pantry-slot ${unlocked ? '' : 'is-locked'}`;
             btn.disabled = !unlocked;
             btn.innerHTML = `
-                <picture>
-                    <source srcset="${product.webp}" type="image/webp">
-                    <img src="${product.png}" alt="${unlocked ? product.name : 'Undiscovered banana treat'}" loading="lazy">
-                </picture>
+                <img src="${product.webpSm || product.webp}" alt="${unlocked ? product.name : 'Undiscovered banana treat'}" loading="lazy" decoding="async">
                 <span class="pantry-slot-name">${unlocked ? product.name : '???'}</span>
             `;
             if (unlocked) {
@@ -811,6 +921,8 @@
         document.body.classList.remove('has-bloomed');
         tapHintEl.classList.remove('is-gone');
         hudBottomEl.classList.add('is-hidden');
+        updateStackFullState(false);
+        if (celebrationToastEl) celebrationToastEl.classList.add('is-hidden');
 
         if (physics.zeroG) {
             physics.setZeroG(false);
@@ -822,18 +934,27 @@
 
     function preloadRemainingAssets() {
         const startPreload = () => {
-            const supportsWebP = document.createElement('canvas').toDataURL('image/webp').indexOf('data:image/webp') === 0;
-            for (const item of ALL_ITEMS.values()) {
-                if (item.id === 'banana-bunch') continue;
-                const img = new Image();
-                img.decoding = 'async';
-                img.src = supportsWebP ? item.webp : item.png;
-            }
+            const items = Array.from(ALL_ITEMS.values()).filter((item) => item.id !== 'banana-bunch');
+            let idx = 0;
+
+            const loadNextBatch = () => {
+                const end = Math.min(idx + 5, items.length);
+                for (; idx < end; idx++) {
+                    const item = items[idx];
+                    const img = new Image();
+                    img.decoding = 'async';
+                    img.src = item.webpSm || item.webp;
+                }
+                if (idx < items.length) {
+                    setTimeout(loadNextBatch, 120);
+                }
+            };
+            loadNextBatch();
         };
         if ('requestIdleCallback' in window) {
-            window.requestIdleCallback(startPreload, { timeout: 1500 });
+            window.requestIdleCallback(startPreload, { timeout: 1200 });
         } else {
-            setTimeout(startPreload, 450);
+            setTimeout(startPreload, 350);
         }
     }
 
@@ -844,6 +965,12 @@
         mode: APP_MODE,
         onSparkle: (x, y, count) => fx.burst(x, y, count, 2.2),
         onBounce: (intensity) => sound.playBounce(intensity),
+        onChargeTick: (charge, node) => {
+            sound.playGearTick(charge);
+            if (charge > 0.25) {
+                fx.burst(node.x, node.y, 2, 2.4 + charge * 2);
+            }
+        },
         onNodeClick: handleNodeClick,
         onNodeDoubleClick: handleNodeDoubleClick,
         onNodeContext: openInfoCard,

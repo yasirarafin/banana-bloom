@@ -43,9 +43,17 @@ $pageDesc = $isStack
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+    <noscript><link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet"></noscript>
+    <?php
+    $bundleCssPath = __DIR__ . '/../css/bundle.min.css';
+    if (file_exists($bundleCssPath)):
+    ?>
+    <link rel="stylesheet" href="css/bundle.min.css?v=<?= filemtime($bundleCssPath) ?>">
+    <?php else: ?>
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="css/themes.css">
+    <?php endif; ?>
 </head>
 <body data-mode="<?= $activeMode ?>">
     <!-- Dual-Mode Gradient & Texture Backdrop Stage -->
@@ -61,17 +69,10 @@ $pageDesc = $isStack
     <svg id="tree-edges" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
         <defs>
             <linearGradient id="ribbon-grad" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="#ff8fb8" stop-opacity="0.72" />
-                <stop offset="50%" stop-color="#f7b267" stop-opacity="0.65" />
-                <stop offset="100%" stop-color="#ffffff" stop-opacity="0.85" />
+                <stop offset="0%" stop-color="#ff8fb8" stop-opacity="0.78" />
+                <stop offset="50%" stop-color="#f7b267" stop-opacity="0.72" />
+                <stop offset="100%" stop-color="#ffffff" stop-opacity="0.88" />
             </linearGradient>
-            <filter id="ribbon-glow" x="-25%" y="-25%" width="150%" height="150%">
-                <feGaussianBlur stdDeviation="2.5" result="blur" />
-                <feMerge>
-                    <feMergeNode in="blur" />
-                    <feMergeNode in="SourceGraphic" />
-                </feMerge>
-            </filter>
         </defs>
         <g id="edge-layer"></g>
     </svg>
@@ -103,7 +104,7 @@ $pageDesc = $isStack
 
             <button type="button" class="tracker-pill glass-pill" id="tracker-btn" aria-haspopup="dialog" aria-expanded="false">
                 <span class="tracker-icon" aria-hidden="true">✨</span>
-                <span id="tracker-text">0 / <?= $totalProducts ?> Foods Discovered</span>
+                <span id="tracker-text"><span id="tracker-count">0 / <?= $totalProducts ?></span><span class="tracker-label-full"> Foods Discovered</span></span>
             </button>
         </div>
     </header>
@@ -174,10 +175,7 @@ $pageDesc = $isStack
     <aside class="info-card glass-panel is-hidden" id="info-card" role="dialog" aria-labelledby="info-title" aria-hidden="true">
         <button type="button" class="icon-close" id="info-close" aria-label="Close details">✕</button>
         <div class="info-visual">
-            <picture>
-                <source id="info-webp" srcset="" type="image/webp">
-                <img id="info-img" src="" alt="" decoding="async">
-            </picture>
+            <img id="info-img" src="" alt="" decoding="async">
         </div>
         <div class="info-body">
             <span class="info-badge" id="info-category"></span>
@@ -216,7 +214,14 @@ $pageDesc = $isStack
         window.BANANA_DATA = <?= json_encode($catalog, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) ?>;
         window.BANANA_THEMES = <?= json_encode($themes, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) ?>;
     </script>
+    <?php
+    $bundleJsPath = __DIR__ . '/../js/bundle.min.js';
+    if (file_exists($bundleJsPath)):
+    ?>
+    <script src="js/bundle.min.js?v=<?= filemtime($bundleJsPath) ?>" defer></script>
+    <?php else: ?>
     <script src="js/physics.js" defer></script>
     <script src="js/app.js" defer></script>
+    <?php endif; ?>
 </body>
 </html>

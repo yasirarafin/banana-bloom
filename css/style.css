@@ -38,106 +38,16 @@ body {
     padding: 0;
     width: 100%;
     height: 100%;
+    height: 100dvh;
     overflow: hidden;
+    overscroll-behavior: none;
+    -webkit-tap-highlight-color: transparent;
     font-family: var(--font-body);
     color: var(--ink-plum);
     background: linear-gradient(135deg, var(--bg-pink) 0%, var(--bg-cream) 48%, var(--bg-peach) 100%);
     -webkit-font-smoothing: antialiased;
     user-select: none;
     -webkit-user-select: none;
-}
-
-/* ==========================================================================
-   Aurora Mesh Gradient & Ambient Sparkles
-   ========================================================================== */
-
-.aurora-bg {
-    position: fixed;
-    inset: 0;
-    z-index: 0;
-    overflow: hidden;
-    pointer-events: none;
-    background: radial-gradient(circle at 20% 20%, rgba(255, 214, 232, 0.92), transparent 60%),
-                radial-gradient(circle at 82% 18%, rgba(255, 246, 220, 0.94), transparent 58%),
-                radial-gradient(circle at 75% 84%, rgba(255, 226, 200, 0.9), transparent 60%),
-                radial-gradient(circle at 22% 85%, rgba(250, 210, 225, 0.88), transparent 56%);
-}
-
-.aurora-blob {
-    position: absolute;
-    border-radius: 50%;
-    filter: blur(68px);
-    opacity: 0.7;
-    will-change: transform;
-}
-
-.blob-pink {
-    width: 52vmax;
-    height: 52vmax;
-    top: -14vmax;
-    left: -10vmax;
-    background: radial-gradient(circle, #ffb8d9 0%, rgba(255, 184, 217, 0) 70%);
-    animation: blobDriftA 18s ease-in-out infinite alternate;
-}
-
-.blob-cream {
-    width: 48vmax;
-    height: 48vmax;
-    top: 12vmax;
-    right: -12vmax;
-    background: radial-gradient(circle, #fff1b8 0%, rgba(255, 241, 184, 0) 72%);
-    animation: blobDriftB 21s ease-in-out infinite alternate;
-}
-
-.blob-peach {
-    width: 46vmax;
-    height: 46vmax;
-    bottom: -16vmax;
-    left: 24vw;
-    background: radial-gradient(circle, #ffd1b3 0%, rgba(255, 209, 179, 0) 72%);
-    animation: blobDriftC 24s ease-in-out infinite alternate;
-}
-
-.blob-rose {
-    width: 34vmax;
-    height: 34vmax;
-    bottom: 8vh;
-    left: -6vmax;
-    background: radial-gradient(circle, #ffc2df 0%, rgba(255, 194, 223, 0) 72%);
-    animation: blobDriftB 16s ease-in-out infinite alternate-reverse;
-}
-
-.ambient-sparkles {
-    position: absolute;
-    inset: 0;
-    background-image:
-        radial-gradient(2px 2px at 14% 24%, rgba(255, 255, 255, 0.9), transparent),
-        radial-gradient(2.5px 2.5px at 38% 15%, rgba(255, 232, 179, 0.85), transparent),
-        radial-gradient(2px 2px at 72% 28%, rgba(255, 255, 255, 0.9), transparent),
-        radial-gradient(3px 3px at 86% 64%, rgba(255, 186, 214, 0.75), transparent),
-        radial-gradient(2px 2px at 26% 76%, rgba(255, 255, 255, 0.85), transparent),
-        radial-gradient(2.5px 2.5px at 62% 84%, rgba(255, 240, 196, 0.85), transparent);
-    animation: sparkleBreath 6s ease-in-out infinite alternate;
-}
-
-@keyframes blobDriftA {
-    0% { transform: translate3d(0, 0, 0) scale(1); }
-    100% { transform: translate3d(7vw, 5vh, 0) scale(1.08); }
-}
-
-@keyframes blobDriftB {
-    0% { transform: translate3d(0, 0, 0) scale(1.04); }
-    100% { transform: translate3d(-6vw, 6vh, 0) scale(0.96); }
-}
-
-@keyframes blobDriftC {
-    0% { transform: translate3d(0, 0, 0) scale(0.98); }
-    100% { transform: translate3d(5vw, -6vh, 0) scale(1.07); }
-}
-
-@keyframes sparkleBreath {
-    0% { opacity: 0.45; transform: scale(1); }
-    100% { opacity: 0.9; transform: scale(1.02); }
 }
 
 /* ==========================================================================
@@ -166,10 +76,9 @@ body {
 .tree-edge {
     fill: none;
     stroke: url(#ribbon-grad);
-    stroke-width: 3.2;
+    stroke-width: 3.4;
     stroke-linecap: round;
-    filter: url(#ribbon-glow);
-    transition: opacity 0.35s ease;
+    opacity: 0.92;
 }
 
 .tree-edge.is-entering {
@@ -383,7 +292,9 @@ body.has-bloomed .tracker-pill {
     z-index: 5;
     width: 100vw;
     height: 100vh;
+    height: 100dvh;
     touch-action: none;
+    overscroll-behavior: none;
 }
 
 /* Glowing Frosted Glass Ground Shelf (Stack Mode) */
@@ -441,6 +352,7 @@ body.has-bloomed .ground-shelf {
     left: 0;
     top: 0;
     will-change: transform;
+    contain: layout style;
     cursor: grab;
     outline: none;
     z-index: 6;
@@ -449,6 +361,18 @@ body.has-bloomed .ground-shelf {
 .banana-node.is-dragging {
     cursor: grabbing;
     z-index: 15;
+}
+
+.banana-node.is-charging {
+    z-index: 16;
+}
+
+.banana-node.is-charging .node-visual {
+    transition: none;
+}
+
+.banana-node.is-charging .node-visual img {
+    filter: var(--asset-hover-shadow);
 }
 
 .banana-node.is-root {
@@ -467,7 +391,9 @@ body.has-bloomed .ground-shelf {
     display: flex;
     align-items: center;
     justify-content: center;
-    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), filter 0.25s ease, box-shadow 0.25s ease;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* Solo Root Banana (Stage 1: pure floating bunch on girly gradient) */
@@ -512,8 +438,28 @@ body.has-bloomed .ground-shelf {
     transition: transform 0.16s ease-out, filter 0.25s ease;
 }
 
-.banana-node.is-root-solo:hover .node-visual img {
-    filter: drop-shadow(0 22px 34px rgba(255, 138, 180, 0.45)) drop-shadow(0 0 18px rgba(255, 232, 155, 0.65));
+@media (hover: hover) {
+    .banana-node.is-root-solo:hover .node-visual img {
+        filter: drop-shadow(0 18px 24px rgba(255, 138, 180, 0.42));
+    }
+
+    .banana-node.is-medallion:hover .node-visual {
+        transform: scale(1.09);
+    }
+
+    .banana-node.is-medallion:hover .node-visual img {
+        filter: var(--asset-hover-shadow);
+    }
+
+    .banana-node.is-medallion:hover .node-label {
+        opacity: 1;
+        transform: translate(-50%, 0);
+    }
+
+    .banana-node.is-medallion:hover .node-info-btn {
+        opacity: 1;
+        transform: scale(1);
+    }
 }
 
 @keyframes rootLevitate {
@@ -542,20 +488,6 @@ body.has-bloomed .ground-shelf {
     background: transparent;
 }
 
-.banana-node.is-medallion:hover .node-visual {
-    transform: scale(1.09);
-    box-shadow: none;
-}
-
-.banana-node.is-medallion .node-visual picture {
-    width: 100%;
-    height: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    pointer-events: none;
-}
-
 .banana-node.is-medallion .node-visual img {
     max-width: 100%;
     max-height: 100%;
@@ -563,12 +495,10 @@ body.has-bloomed .ground-shelf {
     height: auto;
     object-fit: contain;
     pointer-events: none;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
     filter: var(--asset-shadow);
-    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), filter 0.25s ease;
-}
-
-.banana-node.is-medallion:hover .node-visual img {
-    filter: var(--asset-hover-shadow);
+    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .banana-node.is-popping .node-visual {
@@ -611,7 +541,15 @@ body.has-bloomed .ground-shelf {
     transition: opacity 0.2s ease, transform 0.2s ease;
 }
 
-.banana-node.is-medallion:hover .node-label,
+.banana-node.is-medallion .node-visual picture {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+}
+
 .banana-node.is-medallion:focus-visible .node-label {
     opacity: 1;
     transform: translate(-50%, 0);
@@ -642,7 +580,6 @@ body.has-bloomed .ground-shelf {
     z-index: 4;
 }
 
-.banana-node.is-medallion:hover .node-info-btn,
 .banana-node.is-medallion:focus-within .node-info-btn {
     opacity: 1;
     transform: scale(1);
@@ -941,19 +878,61 @@ body.has-bloomed .ground-shelf {
 
 @media (max-width: 640px) {
     :root {
-        --root-size: 136px;
-        --medallion-size: 76px;
+        --root-size: 132px;
+        --medallion-size: 72px;
     }
 
-    .brand-pill,
+    .glass-pill {
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+    }
+
+    .glass-panel {
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+    }
+
+    .hud-top {
+        top: max(10px, env(safe-area-inset-top));
+        left: max(10px, env(safe-area-inset-left));
+        right: max(10px, env(safe-area-inset-right));
+        gap: 6px;
+    }
+
+    .hud-top-left,
+    .hud-top-right {
+        gap: 6px;
+        flex-wrap: nowrap;
+    }
+
+    .brand-pill {
+        padding: 6px 10px;
+    }
+
+    .brand-title {
+        display: none;
+    }
+
     .tracker-pill {
-        padding: 7px 12px;
-        font-size: 0.8rem;
+        padding: 6px 11px;
+        font-size: 0.78rem;
+    }
+
+    .tracker-label-full {
+        display: none;
+    }
+
+    .hud-bottom {
+        bottom: max(12px, env(safe-area-inset-bottom));
+        padding: 4px;
+        gap: 3px;
+        max-width: calc(100vw - 20px);
     }
 
     .ctrl-btn {
         padding: 7px 9px;
-        font-size: 0.75rem;
+        font-size: 0.74rem;
+        gap: 4px;
         white-space: nowrap;
     }
 
@@ -963,34 +942,32 @@ body.has-bloomed .ground-shelf {
     }
 
     .ground-shelf {
-        bottom: 76px;
+        bottom: calc(68px + env(safe-area-inset-bottom));
     }
 
     .info-card {
-        left: 14px;
-        right: 14px;
+        left: 12px;
+        right: 12px;
         width: auto;
-        bottom: 76px;
-        grid-template-columns: 72px 1fr;
+        bottom: calc(74px + env(safe-area-inset-bottom));
+        grid-template-columns: 68px 1fr;
         padding: 14px;
     }
 
     .info-visual {
-        width: 72px;
-        height: 72px;
+        width: 68px;
+        height: 68px;
     }
 
     .celebration-toast {
-        font-size: 0.8rem;
+        font-size: 0.78rem;
         white-space: normal;
         text-align: center;
-        width: calc(100vw - 32px);
+        width: calc(100vw - 28px);
     }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .aurora-blob,
-    .ambient-sparkles,
     .tap-hint,
     .banana-node.is-root-solo .node-visual,
     .banana-node.is-root-solo::after {

@@ -12,21 +12,26 @@
             this.mode = options.mode === 'stack' ? 'stack' : 'tree';
             this.onSparkle = options.onSparkle || function () {};
             this.onBounce = options.onBounce || function () {};
+            this.onChargeTick = options.onChargeTick || function () {};
             this.onNodeClick = options.onNodeClick || function () {};
             this.onNodeDoubleClick = options.onNodeDoubleClick || function () {};
             this.onNodeContext = options.onNodeContext || function () {};
 
             this.nodes = new Map();
+            this._nodeList = [];
             this.edges = new Map(); // key: `${parentId}->${childId}`
             this.rootId = null;
 
             this.zeroG = false;
             this.reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
             this.running = false;
+            this.paused = false;
+            this.rafId = 0;
             this.lastTime = 0;
 
             this.vw = window.innerWidth;
             this.vh = window.innerHeight;
+            this.shelfPadBottom = this._computeFloorPad();
 
             this.dragState = null;
             this.lastClickInfo = { id: null, time: 0 };
@@ -36,18 +41,47 @@
             this._onResize = this._handleResize.bind(this);
             this._onPointerMove = this._handlePointerMove.bind(this);
             this._onPointerUp = this._handlePointerUp.bind(this);
+            this._onVisibility = this._handleVisibility.bind(this);
 
             window.addEventListener('resize', this._onResize, { passive: true });
             window.addEventListener('pointermove', this._onPointerMove, { passive: false });
             window.addEventListener('pointerup', this._onPointerUp);
             window.addEventListener('pointercancel', this._onPointerUp);
+            document.addEventListener('visibilitychange', this._onVisibility);
+        }
+
+        _computeFloorPad() {
+            if (this.mode !== 'stack') return this.vw <= 640 ? 74 : 86;
+            const shelfEl = document.querySelector('.ground-shelf');
+            if (shelfEl) {
+                const rect = shelfEl.getBoundingClientRect();
+                if (rect.top > 100 && rect.top <= this.vh) {
+                    return Math.max(64, this.vh - rect.top + 2);
+                }
+            }
+            return this.vw <= 640 ? 78 : 94;
+        }
+
+        _handleVisibility() {
+            if (!this.running) return;
+            if (document.hidden) {
+                this.paused = true;
+                if (this.rafId) {
+                    cancelAnimationFrame(this.rafId);
+                    this.rafId = 0;
+                }
+            } else if (this.paused) {
+                this.paused = false;
+                this.lastTime = performance.now();
+                this.rafId = requestAnimationFrame(this._boundTick);
+            }
         }
 
         start() {
             if (this.running) return;
             this.running = true;
             this.lastTime = performance.now();
-            requestAnimationFrame(this._boundTick);
+            this.rafId = requestAnimationFrame(this._boundTick);
         }
 
         setZeroG(enabled) {
@@ -68,9 +102,9 @@
         getNodeRadius(isRoot, solo) {
             const w = this.vw;
             if (solo && isRoot) {
-                return Math.min(98, Math.max(64, w * 0.095));
+                return Math.min(98, Math.max(62, w * 0.095));
             }
-            const base = w <= 640 ? 38 : Math.min(57, Math.max(41, w * 0.055));
+            const base = w <= 640 ? 36 : Math.min(57, Math.max(41, w * 0.055));
             return isRoot ? base * 1.16 : base;
         }
 
@@ -78,7 +112,8 @@
             if (solo) {
                 return { x: this.vw * 0.5, y: this.vh * 0.48 };
             }
-            const topY = Math.max(88, Math.min(138, this.vh * 0.16));
+            const minTop = this.vw <= 640 ? 78 : 88;
+            const topY = Math.max(minTop, Math.min(134, this.vh * 0.15));
             return { x: this.vw * 0.5, y: topY };
         }
 
@@ -110,6 +145,9 @@
                 tiltAngle: 0,
                 floatPhase: Math.random() * Math.PI * 2,
                 createdAt: performance.now(),
+                lastTx: NaN,
+                lastTy: NaN,
+                lastTilt: NaN,
             };
 
             if (isRoot) {
@@ -117,6 +155,7 @@
             }
 
             this.nodes.set(node.id, node);
+            this._nodeList = Array.from(this.nodes.values());
             this._attachNodeEvents(node);
             this._applyTransform(node);
 
@@ -171,6 +210,7 @@
 
             node.el.remove();
             this.nodes.delete(nodeId);
+            this._nodeList = Array.from(this.nodes.values());
         }
 
         clearChildren() {
@@ -179,6 +219,7 @@
                     this.removeNode(id);
                 }
             }
+            this._nodeList = Array.from(this.nodes.values());
         }
 
         shake() {
@@ -208,7 +249,7 @@
                 pathEl.classList.remove('is-entering');
             }, 600);
 
-            this.edges.set(key, { parentId, childId, pathEl });
+            this.edges.set(key, { parentId, childId, pathEl, lastD: '' });
         }
 
         _attachNodeEvents(node) {
@@ -236,6 +277,9 @@
                     moved: 0,
                     downTime: performance.now(),
                     lastSparkle: 0,
+                    charging: false,
+                    charge: 0,
+                    lastGearTick: 0,
                 };
             });
 
@@ -281,7 +325,14 @@
             const dy = e.clientY - this.dragState.prevY;
             this.dragState.moved += Math.hypot(dx, dy);
 
-            if (this.dragState.moved > 5) {
+            if (this.dragState.moved >= 10) {
+                if (this.dragState.charging) {
+                    this.dragState.charging = false;
+                    this.dragState.charge = 0;
+                    node.el.classList.remove('is-charging');
+                    if (node.visualEl) node.visualEl.style.transform = '';
+                }
+
                 const targetX = e.clientX + this.dragState.offsetX;
                 const targetY = e.clientY + this.dragState.offsetY;
 
@@ -312,7 +363,8 @@
             const node = this.nodes.get(drag.nodeId);
             if (!node) return;
 
-            node.el.classList.remove('is-dragging');
+            node.el.classList.remove('is-dragging', 'is-charging');
+            if (node.visualEl) node.visualEl.style.transform = '';
             try {
                 node.el.releasePointerCapture(e.pointerId);
             } catch (_) {
@@ -320,7 +372,11 @@
             }
 
             const elapsed = performance.now() - drag.downTime;
-            if (drag.moved < 8 && elapsed < 360) {
+            if (drag.moved < 10 && drag.charging) {
+                this.onNodeClick(node.id, drag.charge || 0.15);
+                return;
+            }
+            if (drag.moved < 10 && elapsed < 360) {
                 const now = performance.now();
                 const isDouble = this.lastClickInfo.id === node.id && (now - this.lastClickInfo.time) < 310;
                 this.lastClickInfo = { id: node.id, time: now };
@@ -328,7 +384,7 @@
                 if (isDouble && !node.isRoot) {
                     this.onNodeDoubleClick(node.id);
                 } else {
-                    this.onNodeClick(node.id);
+                    this.onNodeClick(node.id, 0);
                 }
                 return;
             }
@@ -350,8 +406,9 @@
         _handleResize() {
             this.vw = window.innerWidth;
             this.vh = window.innerHeight;
+            this.shelfPadBottom = this._computeFloorPad();
 
-            for (const node of this.nodes.values()) {
+            for (const node of this._nodeList) {
                 node.radius = this.getNodeRadius(node.isRoot, node.solo);
                 if (node.isRoot) {
                     const anchor = this.getRootAnchor(node.solo);
@@ -364,17 +421,51 @@
         }
 
         _tick(now) {
-            if (!this.running) return;
+            if (!this.running || this.paused) return;
             const rawDt = (now - this.lastTime) / 1000;
             this.lastTime = now;
             const dt = Math.max(0.008, Math.min(0.024, rawDt));
             const dtRatio = dt / 0.016667;
 
+            this._updateCharge(now);
             this._integrate(dtRatio, now);
             this._solveConstraints();
             this._renderFrame();
 
-            requestAnimationFrame(this._boundTick);
+            this.rafId = requestAnimationFrame(this._boundTick);
+        }
+
+        _updateCharge(now) {
+            const drag = this.dragState;
+            if (!drag || drag.moved >= 10) return;
+
+            const elapsed = now - drag.downTime;
+            if (elapsed <= 140) return;
+
+            const node = this.nodes.get(drag.nodeId);
+            if (!node) return;
+
+            if (!drag.charging) {
+                drag.charging = true;
+                node.el.classList.add('is-charging');
+            }
+
+            const charge = Math.min(1, (elapsed - 140) / 1100);
+            drag.charge = charge;
+
+            const scale = 1 + charge * 0.85;
+            const tremble = this.reducedMotion ? 0 : charge * 3.2;
+            const sx = Math.sin(now * 0.065) * tremble;
+            const sy = Math.cos(now * 0.085) * tremble * 0.8;
+            if (node.visualEl) {
+                node.visualEl.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0) scale(${scale.toFixed(3)})`;
+            }
+
+            const tickInterval = 115 - charge * 72;
+            if (now - drag.lastGearTick >= tickInterval) {
+                drag.lastGearTick = now;
+                this.onChargeTick(charge, node);
+            }
         }
 
         _integrate(dtRatio, now) {
@@ -385,7 +476,7 @@
                 : (this.reducedMotion ? 0.18 : (isStack ? 0.48 : 0.34));
 
             for (const node of this.nodes.values()) {
-                const isBeingDragged = this.dragState && this.dragState.nodeId === node.id && this.dragState.moved > 5;
+                const isBeingDragged = this.dragState && this.dragState.nodeId === node.id && this.dragState.moved >= 10;
                 if (isBeingDragged) continue;
 
                 if (node.pinned) {
@@ -425,15 +516,17 @@
 
         _solveConstraints() {
             const isStack = this.mode === 'stack';
-            const iterations = isStack ? 6 : 4;
-            const padSide = 16;
-            const padTop = 74;
-            const padBottom = isStack ? (this.vw <= 640 ? 86 : 94) : 86;
+            const iterations = isStack ? 5 : 4;
+            const padSide = this.vw <= 640 ? 10 : 16;
+            const padTop = this.vw <= 640 ? 62 : 74;
+            const padBottom = this.shelfPadBottom;
+            const list = this._nodeList;
 
             for (let iter = 0; iter < iterations; iter++) {
                 // 1. Parent-child elastic spring tethers (Tree mode only)
                 if (!isStack) {
-                    for (const node of this.nodes.values()) {
+                    for (let i = 0; i < list.length; i++) {
+                        const node = list[i];
                         if (!node.parentId) continue;
                         const parent = this.nodes.get(node.parentId);
                         if (!parent) continue;
@@ -468,7 +561,6 @@
                 }
 
                 // 2. Soft node-to-node collision repulsion
-                const list = Array.from(this.nodes.values());
                 const spacingPad = isStack ? -4 : 10;
                 const softness = isStack ? 0.56 : 0.42;
 
@@ -476,10 +568,12 @@
                     const a = list[i];
                     for (let j = i + 1; j < list.length; j++) {
                         const b = list[j];
-                        const dx = b.x - a.x;
-                        const dy = b.y - a.y;
-                        const dist = Math.hypot(dx, dy) || 0.001;
                         const minDist = a.radius + b.radius + spacingPad;
+                        const dx = b.x - a.x;
+                        if (Math.abs(dx) >= minDist) continue;
+                        const dy = b.y - a.y;
+                        if (Math.abs(dy) >= minDist) continue;
+                        const dist = Math.hypot(dx, dy) || 0.001;
 
                         if (dist < minDist) {
                             const overlap = (minDist - dist) / dist;
@@ -550,19 +644,36 @@
         }
 
         _applyTransform(node) {
-            const halfSize = node.solo ? node.radius : node.radius;
+            const halfSize = node.radius;
             const vx = node.x - node.oldX;
             const targetTilt = node.pinned || this.reducedMotion ? 0 : Math.max(-12, Math.min(12, vx * 1.4));
             node.tiltAngle += (targetTilt - node.tiltAngle) * 0.18;
 
             const tx = node.x - halfSize;
             const ty = node.y - halfSize;
-            node.el.style.transform = `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0) rotate(${node.tiltAngle.toFixed(2)}deg)`;
+            const tilt = Math.abs(node.tiltAngle) < 0.08 ? 0 : node.tiltAngle;
+
+            if (
+                Math.abs(tx - node.lastTx) < 0.12 &&
+                Math.abs(ty - node.lastTy) < 0.12 &&
+                Math.abs(tilt - node.lastTilt) < 0.15
+            ) {
+                return;
+            }
+
+            node.lastTx = tx;
+            node.lastTy = ty;
+            node.lastTilt = tilt;
+
+            node.el.style.transform = tilt === 0
+                ? `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0)`
+                : `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) rotate(${tilt.toFixed(1)}deg)`;
         }
 
         _renderFrame() {
-            for (const node of this.nodes.values()) {
-                this._applyTransform(node);
+            const list = this._nodeList;
+            for (let i = 0; i < list.length; i++) {
+                this._applyTransform(list[i]);
             }
 
             for (const edge of this.edges.values()) {
@@ -576,13 +687,14 @@
                 const cy = child.y;
 
                 const dy = Math.max(40, Math.abs(cy - py) * 0.58);
-                const c1x = px;
                 const c1y = py + dy;
-                const c2x = cx;
                 const c2y = cy - dy * 0.85;
 
-                const d = `M ${px.toFixed(1)} ${py.toFixed(1)} C ${c1x.toFixed(1)} ${c1y.toFixed(1)}, ${c2x.toFixed(1)} ${c2y.toFixed(1)}, ${cx.toFixed(1)} ${cy.toFixed(1)}`;
-                edge.pathEl.setAttribute('d', d);
+                const d = `M${px.toFixed(1)} ${py.toFixed(1)}C${px.toFixed(1)} ${c1y.toFixed(1)},${cx.toFixed(1)} ${c2y.toFixed(1)},${cx.toFixed(1)} ${cy.toFixed(1)}`;
+                if (d !== edge.lastD) {
+                    edge.lastD = d;
+                    edge.pathEl.setAttribute('d', d);
+                }
             }
         }
     }

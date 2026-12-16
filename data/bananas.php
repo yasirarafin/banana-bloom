@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 /**
  * Canonical catalog of base banana forms and the 16 banana food products.
- * Paths resolve to optimized WebP assets with resized PNG fallbacks.
+ * Paths resolve directly to lightweight WebP assets.
  */
 function getBananaCatalog(): array
 {
@@ -17,7 +17,6 @@ function getBananaCatalog(): array
             'description' => 'A full, sun-ripened hanging stalk packed with sweet potential—tap it to watch the tree bloom in two random ways.',
             'prepNote' => 'Root node · Harvested fresh and bursting with possibilities',
             'webp' => 'assets/optimized/banana-bunch.webp',
-            'png' => 'assets/optimized/banana-bunch.png',
             'mass' => 1.45,
         ],
         [
@@ -29,7 +28,6 @@ function getBananaCatalog(): array
             'description' => 'Multiple curved bananas joined at the crown—ideal for batch loaves, creamy puddings, or golden fritters.',
             'prepNote' => 'Cluster form · Great for family-sized bakes & crispy batches',
             'webp' => 'assets/optimized/banana-hand.webp',
-            'png' => 'assets/optimized/banana-hand.png',
             'mass' => 1.15,
         ],
         [
@@ -41,7 +39,6 @@ function getBananaCatalog(): array
             'description' => 'Perfectly speckled and aromatic—peel it for smoothies, sundaes, caramelized foster, or chocolate-dipped treats.',
             'prepNote' => 'Single form · Naturally sweet, creamy & endlessly versatile',
             'webp' => 'assets/optimized/banana-whole.webp',
-            'png' => 'assets/optimized/banana-whole.png',
             'mass' => 1.0,
         ],
         [
@@ -53,7 +50,6 @@ function getBananaCatalog(): array
             'description' => 'Sliced clean to show its delicate star-pattern center—ready for pan-searing, freezing into nice cream, or crisp chips.',
             'prepNote' => 'Sliced form · Ready for quick blends, slices & pan-sizzle',
             'webp' => 'assets/optimized/banana-half.webp',
-            'png' => 'assets/optimized/banana-half.png',
             'mass' => 0.92,
         ],
     ];
@@ -69,7 +65,6 @@ function getBananaCatalog(): array
             'description' => 'Tender, deeply fragrant loaf baked from spotty ripe bananas with crunchy toasted walnut halves on a golden crust.',
             'prepNote' => 'Baked · Mash 3 very ripe bananas with cinnamon & browned butter',
             'webp' => 'assets/optimized/01_banana_bread.webp',
-            'png' => 'assets/optimized/01_banana_bread.png',
             'mass' => 1.12,
         ],
         [
@@ -82,7 +77,6 @@ function getBananaCatalog(): array
             'description' => 'A split whole banana cradling vanilla, strawberry, and chocolate scoops drizzled with glossy fudge and berries.',
             'prepNote' => 'Chilled · Slice lengthwise and layer with cold scoops & hot fudge',
             'webp' => 'assets/optimized/02_banana_split.webp',
-            'png' => 'assets/optimized/02_banana_split.png',
             'mass' => 1.08,
         ],
         [
@@ -95,7 +89,6 @@ function getBananaCatalog(): array
             'description' => 'Pillow-soft pancakes folded with sweet mashed banana, topped with fresh banana coins and amber maple syrup.',
             'prepNote' => 'Griddled · Whisk mashed banana straight into buttermilk batter',
             'webp' => 'assets/optimized/03_banana_pancakes.webp',
-            'png' => 'assets/optimized/03_banana_pancakes.png',
             'mass' => 1.05,
         ],
         [
@@ -108,7 +101,6 @@ function getBananaCatalog(): array
             'description' => 'Layered dessert cup of dreamy vanilla bean custard, sweet banana slices, and crisp golden vanilla wafers.',
             'prepNote' => 'Layered · Chill custard and wafers together for cloud-soft texture',
             'webp' => 'assets/optimized/04_banana_pudding.webp',
-            'png' => 'assets/optimized/04_banana_pudding.png',
             'mass' => 0.96,
         ],
         [
@@ -121,7 +113,6 @@ function getBananaCatalog(): array
             'description' => 'Decadent British classic marrying buttery biscuit base, thick toffee caramel, fresh bananas, and cocoa-dusted cream.',
             'prepNote' => 'No-bake · Swirl warm toffee over crust before layering bananas',
             'webp' => 'assets/optimized/05_banoffee_pie.webp',
-            'png' => 'assets/optimized/05_banoffee_pie.png',
             'mass' => 1.04,
         ],
         [
@@ -134,7 +125,6 @@ function getBananaCatalog(): array
             'description' => 'Paper-thin banana slices gently crisped until sunny and crunchy—lightly glazed for an irresistible sweet snack.',
             'prepNote' => 'Crisped · Slice uniformly thin and bake or flash-fry till crisp',
             'webp' => 'assets/optimized/06_banana_chips.webp',
-            'png' => 'assets/optimized/06_banana_chips.png',
             'mass' => 0.78,
         ],
         [
@@ -147,7 +137,6 @@ function getBananaCatalog(): array
             'description' => 'Whirled frozen bananas, chilled milk, and a whisper of honey & vanilla for a silky pastel-cream sip.',
             'prepNote' => 'Blended · Freeze peeled chunks first for milkshake-thick creaminess',
             'webp' => 'assets/optimized/07_banana_smoothie.webp',
-            'png' => 'assets/optimized/07_banana_smoothie.png',
             'mass' => 0.92,
         ],
         [
@@ -160,7 +149,6 @@ function getBananaCatalog(): array
             'description' => 'Warm, blistered golden puffs dipped in light rice-flour batter and fried until crisp outside and custard-soft inside.',
             'prepNote' => 'Crisp-fried · Coat sweet ripe halves in light airy batter',
             'webp' => 'assets/optimized/08_banana_fritters.webp',
-            'png' => 'assets/optimized/08_banana_fritters.png',
             'mass' => 1.02,
         ],
         [
@@ -173,7 +161,6 @@ function getBananaCatalog(): array
             'description' => 'Chilled banana halves enrobed in glossy melted chocolate and rolled in crushed toasted almonds and rainbow sprinkles.',
             'prepNote' => 'Frozen treat · Dip chilled bananas in tempered chocolate & chill',
             'webp' => 'assets/optimized/09_chocolate_covered_bananas.webp',
-            'png' => 'assets/optimized/09_chocolate_covered_bananas.png',
             'mass' => 0.94,
         ],
         [
@@ -186,7 +173,6 @@ function getBananaCatalog(): array
             'description' => 'Tall bakery-style muffins baked with ripe mashed bananas, brown sugar, and warm vanilla bean aroma.',
             'prepNote' => 'Baked · High initial oven heat gives those signature tall domes',
             'webp' => 'assets/optimized/10_banana_muffins.webp',
-            'png' => 'assets/optimized/10_banana_muffins.png',
             'mass' => 1.0,
         ],
         [
@@ -199,7 +185,6 @@ function getBananaCatalog(): array
             'description' => 'A vibrant savory twist where firm green bananas soak up turmeric, ginger, chili, and velvety coconut curry.',
             'prepNote' => 'Savory simmer · Unripe green bananas stay tender like baby potatoes',
             'webp' => 'assets/optimized/11_green_banana_curry.webp',
-            'png' => 'assets/optimized/11_green_banana_curry.png',
             'mass' => 1.1,
         ],
         [
@@ -212,7 +197,6 @@ function getBananaCatalog(): array
             'description' => 'Crisp, smashed savory medallions kissed with flaky sea salt and garlic—delicious alongside tangy dipping sauces.',
             'prepNote' => 'Twice-crisped · Fry thick green coins, press flat, and crisp again',
             'webp' => 'assets/optimized/12_tostones_and_savory_chips.webp',
-            'png' => 'assets/optimized/12_tostones_and_savory_chips.png',
             'mass' => 0.88,
         ],
         [
@@ -225,7 +209,6 @@ function getBananaCatalog(): array
             'description' => 'Pure frozen bananas churned into glossy, dairy-free soft serve swirled with berries and toasted coconut.',
             'prepNote' => 'Whipped frozen · Blend frozen coins until silky soft-serve peaks form',
             'webp' => 'assets/optimized/13_banana_nice_cream.webp',
-            'png' => 'assets/optimized/13_banana_nice_cream.png',
             'mass' => 0.9,
         ],
         [
@@ -238,7 +221,6 @@ function getBananaCatalog(): array
             'description' => 'Silky caramelized banana halves glazed in cinnamon-vanilla butter sauce and spooned warm over cold cream.',
             'prepNote' => 'Skillet glaze · Caramelize brown sugar & butter before tossing slices',
             'webp' => 'assets/optimized/14_bananas_foster.webp',
-            'png' => 'assets/optimized/14_bananas_foster.png',
             'mass' => 1.06,
         ],
         [
@@ -251,7 +233,6 @@ function getBananaCatalog(): array
             'description' => 'Pantry jars showcasing banana versatility: glossy vanilla-caramel banana jam and vibrant sweet-tangy banana ketchup.',
             'prepNote' => 'Preserved · Simmer mashed fruit with warm spices or tangy vinegar',
             'webp' => 'assets/optimized/15_banana_jam_and_ketchup.webp',
-            'png' => 'assets/optimized/15_banana_jam_and_ketchup.png',
             'mass' => 0.98,
         ],
         [
@@ -264,14 +245,12 @@ function getBananaCatalog(): array
             'description' => 'Moist, golden-crumb celebration cake crowned with whipped cream cheese frosting and delicate banana-caramel swirls.',
             'prepNote' => 'Celebration bake · Whip butter & sour cream for ultra-moist sponge',
             'webp' => 'assets/optimized/16_banana_cake.webp',
-            'png' => 'assets/optimized/16_banana_cake.png',
             'mass' => 1.14,
         ],
     ];
 
     $withStageThumb = static function (array $item): array {
         $item['webpSm'] = str_replace('assets/optimized/', 'assets/optimized/sm/', $item['webp']);
-        $item['pngSm'] = str_replace('assets/optimized/', 'assets/optimized/sm/', $item['png']);
         return $item;
     };
 
