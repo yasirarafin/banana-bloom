@@ -269,8 +269,14 @@ function getBananaCatalog(): array
         ],
     ];
 
+    $withStageThumb = static function (array $item): array {
+        $item['webpSm'] = str_replace('assets/optimized/', 'assets/optimized/sm/', $item['webp']);
+        $item['pngSm'] = str_replace('assets/optimized/', 'assets/optimized/sm/', $item['png']);
+        return $item;
+    };
+
     return [
-        'forms' => $forms,
-        'products' => $products,
+        'forms' => array_map($withStageThumb, $forms),
+        'products' => array_map($withStageThumb, $products),
     ];
 }
