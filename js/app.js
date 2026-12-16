@@ -1,0 +1,849 @@
+/**
+ * Banana Bloom — Main Interactive Tree, Smart-Randomizer, FX Particles & Web Audio
+ */
+(function () {
+    'use strict';
+
+    const DATA = window.BANANA_DATA || { forms: [], products: [] };
+    const FORMS = DATA.forms || [];
+    const PRODUCTS = DATA.products || [];
+    const ALL_ITEMS = new Map([...FORMS, ...PRODUCTS].map((item) => [item.id, item]));
+    const MAX_ACTIVE_NODES = 26;
+
+    // =========================================================================
+    // Soft Synthesized Web Audio Engine (Zero audio file downloads)
+    // =========================================================================
+    class SoundEngine {
+        constructor() {
+            this.enabled = true;
+            this.ctx = null;
+            this.scale = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5]; // C major pentatonic
+            this.noteIndex = 0;
+        }
+
+        _ensureContext() {
+            if (!this.enabled) return null;
+            if (!this.ctx) {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return null;
+                this.ctx = new AudioCtx();
+            }
+            if (this.ctx.state === 'suspended') {
+                this.ctx.resume().catch(() => {});
+            }
+            return this.ctx;
+        }
+
+        playBloom() {
+            const ctx = this._ensureContext();
+            if (!ctx) return;
+
+            const now = ctx.currentTime;
+            const freqs = [this.scale[this.noteIndex % this.scale.length], this.scale[(this.noteIndex + 2) % this.scale.length]];
+            this.noteIndex = (this.noteIndex + 1) % this.scale.length;
+
+            freqs.forEach((freq, idx) => {
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(freq, now + idx * 0.055);
+                osc.frequency.exponentialRampToValueAtTime(freq * 1.03, now + idx * 0.055 + 0.16);
+
+                gain.gain.setValueAtTime(0.0001, now + idx * 0.055);
+                gain.gain.linearRampToValueAtTime(0.075, now + idx * 0.055 + 0.015);
+                gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.055 + 0.24);
+
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(now + idx * 0.055);
+                osc.stop(now + idx * 0.055 + 0.26);
+            });
+        }
+
+        playMorph() {
+            const ctx = this._ensureContext();
+            if (!ctx) return;
+
+            const now = ctx.currentTime;
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(440, now);
+            osc.frequency.exponentialRampToValueAtTime(880, now + 0.14);
+
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.linearRampToValueAtTime(0.08, now + 0.015);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.22);
+
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.24);
+        }
+
+        playBounce(intensity) {
+            const ctx = this._ensureContext();
+            if (!ctx) return;
+
+            const now = ctx.currentTime;
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            const f = 280 + Math.random() * 140;
+            osc.frequency.setValueAtTime(f, now);
+            osc.frequency.exponentialRampToValueAtTime(f * 0.72, now + 0.08);
+
+            const vol = Math.min(0.04, 0.014 + intensity * 0.025);
+            gain.gain.setValueAtTime(vol, now);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.09);
+
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.1);
+        }
+
+        playCelebration() {
+            const ctx = this._ensureContext();
+            if (!ctx) return;
+
+            const now = ctx.currentTime;
+            [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((freq, i) => {
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(freq, now + i * 0.07);
+
+                gain.gain.setValueAtTime(0.0001, now + i * 0.07);
+                gain.gain.linearRampToValueAtTime(0.09, now + i * 0.07 + 0.02);
+                gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.07 + 0.38);
+
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(now + i * 0.07);
+                osc.stop(now + i * 0.07 + 0.4);
+            });
+        }
+    }
+
+    // =========================================================================
+    // Pastel Sparkle & Confetti Particle Canvas
+    // =========================================================================
+    class ParticleFX {
+        constructor(canvas) {
+            this.canvas = canvas;
+            this.ctx = canvas.getContext('2d');
+            this.particles = [];
+            this.palette = ['#ff8fb8', '#ffd86b', '#ffb899', '#ffffff', '#f5a8ff'];
+            this.running = false;
+            this.resize();
+            window.addEventListener('resize', () => this.resize(), { passive: true });
+        }
+
+        resize() {
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            this.canvas.width = window.innerWidth * dpr;
+            this.canvas.height = window.innerHeight * dpr;
+            this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+
+        burst(x, y, count = 16, speed = 4.6) {
+            for (let i = 0; i < count; i++) {
+                const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.5;
+                const mag = (0.35 + Math.random() * 0.85) * speed;
+                this.particles.push({
+                    x,
+                    y,
+                    vx: Math.cos(angle) * mag,
+                    vy: Math.sin(angle) * mag - 1.1,
+                    size: 3 + Math.random() * 4.5,
+                    color: this.palette[Math.floor(Math.random() * this.palette.length)],
+                    life: 1,
+                    decay: 0.02 + Math.random() * 0.018,
+                    star: Math.random() > 0.45,
+                    rot: Math.random() * Math.PI,
+                    vRot: (Math.random() - 0.5) * 0.2,
+                });
+            }
+            this._ensureLoop();
+        }
+
+        confettiShower() {
+            const w = window.innerWidth;
+            for (let i = 0; i < 95; i++) {
+                this.particles.push({
+                    x: Math.random() * w,
+                    y: -20 - Math.random() * 140,
+                    vx: (Math.random() - 0.5) * 4.2,
+                    vy: 2.2 + Math.random() * 3.8,
+                    size: 4.5 + Math.random() * 5,
+                    color: this.palette[Math.floor(Math.random() * this.palette.length)],
+                    life: 1,
+                    decay: 0.005 + Math.random() * 0.004,
+                    star: Math.random() > 0.35,
+                    rot: Math.random() * Math.PI,
+                    vRot: (Math.random() - 0.5) * 0.16,
+                });
+            }
+            this._ensureLoop();
+        }
+
+        _ensureLoop() {
+            if (this.running) return;
+            this.running = true;
+            requestAnimationFrame(() => this._tick());
+        }
+
+        _tick() {
+            const ctx = this.ctx;
+            ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+
+            for (let i = this.particles.length - 1; i >= 0; i--) {
+                const p = this.particles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += 0.08;
+                p.vx *= 0.99;
+                p.rot += p.vRot;
+                p.life -= p.decay;
+
+                if (p.life <= 0 || p.y > window.innerHeight + 40) {
+                    this.particles.splice(i, 1);
+                    continue;
+                }
+
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, p.life);
+                ctx.translate(p.x, p.y);
+                ctx.rotate(p.rot);
+                ctx.fillStyle = p.color;
+
+                if (p.star) {
+                    ctx.beginPath();
+                    const r = p.size;
+                    for (let s = 0; s < 4; s++) {
+                        const a = (s * Math.PI) / 2;
+                        ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+                        ctx.lineTo(Math.cos(a + Math.PI / 4) * (r * 0.36), Math.sin(a + Math.PI / 4) * (r * 0.36));
+                    }
+                    ctx.closePath();
+                    ctx.fill();
+                } else {
+                    ctx.beginPath();
+                    ctx.arc(0, 0, p.size * 0.55, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                ctx.restore();
+            }
+
+            if (this.particles.length > 0) {
+                requestAnimationFrame(() => this._tick());
+            } else {
+                this.running = false;
+            }
+        }
+    }
+
+    // =========================================================================
+    // Application State & Shuffle-Bag Smart Randomizer
+    // =========================================================================
+    const stageEl = document.getElementById('physics-stage');
+    const edgeLayerEl = document.getElementById('edge-layer');
+    const tapHintEl = document.getElementById('tap-hint');
+    const hudBottomEl = document.getElementById('hud-bottom');
+    const trackerBtn = document.getElementById('tracker-btn');
+    const trackerText = document.getElementById('tracker-text');
+
+    const btnShake = document.getElementById('btn-shake');
+    const btnGravity = document.getElementById('btn-gravity');
+    const gravityLabel = document.getElementById('gravity-label');
+    const gravityIcon = document.getElementById('gravity-icon');
+    const btnSound = document.getElementById('btn-sound');
+    const soundIcon = document.getElementById('sound-icon');
+    const btnReset = document.getElementById('btn-reset');
+
+    const infoCardEl = document.getElementById('info-card');
+    const infoCloseBtn = document.getElementById('info-close');
+    const infoWebpEl = document.getElementById('info-webp');
+    const infoImgEl = document.getElementById('info-img');
+    const infoCategoryEl = document.getElementById('info-category');
+    const infoTitleEl = document.getElementById('info-title');
+    const infoTaglineEl = document.getElementById('info-tagline');
+    const infoDescEl = document.getElementById('info-desc');
+    const infoPrepEl = document.getElementById('info-prep');
+    const btnMorphNext = document.getElementById('btn-morph-next');
+
+    const drawerBackdropEl = document.getElementById('collection-backdrop');
+    const drawerCloseBtn = document.getElementById('drawer-close');
+    const collectionGridEl = document.getElementById('collection-grid');
+    const drawerSubEl = document.getElementById('drawer-sub');
+    const celebrationToastEl = document.getElementById('celebration-toast');
+
+    const sound = new SoundEngine();
+    const fx = new ParticleFX(document.getElementById('fx-canvas'));
+
+    let nodeSeq = 0;
+    let hasBloomed = false;
+    let celebratedAll = false;
+    let activeInfoNodeId = null;
+
+    // Metadata mirror for each live physics node
+    const treeMeta = new Map(); // nodeId -> { id, itemId, parentId, childrenIds: [], depth, createdOrder }
+    const discoveredProductIds = new Set();
+    let productBag = [];
+    let formBag = [];
+
+    function shuffleArray(arr) {
+        const copy = arr.slice();
+        for (let i = copy.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [copy[i], copy[j]] = [copy[j], copy[i]];
+        }
+        return copy;
+    }
+
+    function nextProductFromBag(excludeId) {
+        if (productBag.length === 0) {
+            productBag = shuffleArray(PRODUCTS);
+        }
+        let idx = productBag.findIndex((p) => p.id !== excludeId);
+        if (idx === -1) idx = 0;
+        const [picked] = productBag.splice(idx, 1);
+        return picked;
+    }
+
+    function nextFormFromBag(excludeId) {
+        const spawnableForms = FORMS.filter((f) => f.id !== 'banana-bunch');
+        if (formBag.length === 0) {
+            formBag = shuffleArray(spawnableForms);
+        }
+        let idx = formBag.findIndex((f) => f.id !== excludeId);
+        if (idx === -1) idx = 0;
+        const [picked] = formBag.splice(idx, 1);
+        return picked;
+    }
+
+    /**
+     * Smart-random pair selection:
+     * - Depth 0 (root bunch): 1 random banana form + 1 random food OR 2 distinct forms/foods
+     * - Early depth (1): balanced mix of forms and food products
+     * - Deeper levels (2+): heavily favors food products from the shuffle-bag
+     */
+    function pickTwoRandomItems(parentItem, depth) {
+        if (depth === 0) {
+            // Very first click: showcase 1 random banana form + 1 random food OR 2 random items
+            const first = nextFormFromBag(parentItem.id);
+            const second = Math.random() < 0.72
+                ? nextProductFromBag(parentItem.id)
+                : nextFormFromBag(first.id);
+            return Math.random() < 0.5 ? [first, second] : [second, first];
+        }
+
+        const formChance = depth === 1 ? 0.34 : 0.16;
+        const pickOne = (avoidId) => {
+            if (Math.random() < formChance) {
+                return nextFormFromBag(avoidId);
+            }
+            return nextProductFromBag(avoidId);
+        };
+
+        const itemA = pickOne(parentItem.id);
+        const itemB = pickOne(itemA.id);
+        return [itemA, itemB];
+    }
+
+    function buildNodeElement(item, isRoot, solo) {
+        const el = document.createElement('div');
+        el.className = 'banana-node';
+        if (isRoot) el.classList.add('is-root');
+        if (solo) {
+            el.classList.add('is-root-solo');
+        } else {
+            el.classList.add('is-medallion', 'is-popping');
+        }
+        el.setAttribute('role', 'button');
+        el.setAttribute('tabindex', '0');
+        el.setAttribute('aria-label', `${item.name} — click to branch, double-click to morph`);
+
+        el.innerHTML = `
+            <div class="node-visual">
+                <picture>
+                    <source srcset="${item.webp}" type="image/webp">
+                    <img src="${item.png}" alt="${item.name}" draggable="false" decoding="async">
+                </picture>
+            </div>
+            <span class="node-label">${item.name}</span>
+            <button type="button" class="node-info-btn" title="View ${item.name} details" aria-label="Details for ${item.name}">i</button>
+        `;
+
+        const infoBtn = el.querySelector('.node-info-btn');
+        infoBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            openInfoCard(el.dataset.nodeId);
+        });
+
+        setTimeout(() => el.classList.remove('is-popping'), 520);
+        return el;
+    }
+
+    function updateNodeVisual(nodeId, newItem) {
+        const meta = treeMeta.get(nodeId);
+        const physNode = physics.nodes.get(nodeId);
+        if (!meta || !physNode) return;
+
+        meta.itemId = newItem.id;
+        physNode.mass = newItem.mass || 1.0;
+
+        const el = physNode.el;
+        const source = el.querySelector('source');
+        const img = el.querySelector('img');
+        const label = el.querySelector('.node-label');
+        const infoBtn = el.querySelector('.node-info-btn');
+
+        if (source) source.srcset = newItem.webp;
+        if (img) {
+            img.src = newItem.png;
+            img.alt = newItem.name;
+        }
+        if (label) label.textContent = newItem.name;
+        if (infoBtn) {
+            infoBtn.title = `View ${newItem.name} details`;
+            infoBtn.setAttribute('aria-label', `Details for ${newItem.name}`);
+        }
+        el.setAttribute('aria-label', `${newItem.name} — click to branch or morph`);
+
+        el.classList.remove('is-morphing');
+        void el.offsetWidth;
+        el.classList.add('is-morphing');
+        setTimeout(() => el.classList.remove('is-morphing'), 500);
+
+        registerDiscovery(newItem);
+
+        if (activeInfoNodeId === nodeId) {
+            populateInfoCard(newItem, nodeId);
+        }
+    }
+
+    function registerDiscovery(item) {
+        if (!item || item.kind !== 'product') return;
+        const before = discoveredProductIds.size;
+        discoveredProductIds.add(item.id);
+        if (discoveredProductIds.size !== before) {
+            updateTrackerUI();
+            if (discoveredProductIds.size === PRODUCTS.length && !celebratedAll) {
+                celebratedAll = true;
+                triggerAllDiscoveredCelebration();
+            }
+        }
+    }
+
+    function updateTrackerUI() {
+        const count = discoveredProductIds.size;
+        const total = PRODUCTS.length;
+        trackerText.textContent = `${count} / ${total} Foods Discovered`;
+        drawerSubEl.textContent = count === total
+            ? 'Every single banana creation has been unlocked! ✨'
+            : `Click or morph nodes in the tree to unlock all ${total} treats (${count} found).`;
+        renderCollectionGrid();
+    }
+
+    function triggerAllDiscoveredCelebration() {
+        sound.playCelebration();
+        fx.confettiShower();
+        celebrationToastEl.classList.remove('is-hidden');
+        setTimeout(() => {
+            celebrationToastEl.classList.add('is-hidden');
+        }, 5400);
+    }
+
+    function enforceNodeCap() {
+        while (treeMeta.size > MAX_ACTIVE_NODES) {
+            // Find oldest leaf node that is NOT root and NOT currently inspected in info card
+            let candidate = null;
+            for (const meta of treeMeta.values()) {
+                if (meta.nodeId === physics.rootId) continue;
+                if (meta.nodeId === activeInfoNodeId) continue;
+                if (meta.childrenIds.length === 0) {
+                    candidate = meta;
+                    break;
+                }
+            }
+            if (!candidate) break;
+
+            if (candidate.parentId && treeMeta.has(candidate.parentId)) {
+                const parentMeta = treeMeta.get(candidate.parentId);
+                parentMeta.childrenIds = parentMeta.childrenIds.filter((id) => id !== candidate.nodeId);
+                if (parentMeta.childrenIds.length === 0) {
+                    const pPhys = physics.nodes.get(parentMeta.nodeId);
+                    if (pPhys) pPhys.el.classList.remove('is-expanded');
+                }
+            }
+            physics.removeNode(candidate.nodeId);
+            treeMeta.delete(candidate.nodeId);
+        }
+    }
+
+    function collapseChildren(nodeId) {
+        const meta = treeMeta.get(nodeId);
+        if (!meta || meta.childrenIds.length === 0) return;
+
+        const queue = [...meta.childrenIds];
+        meta.childrenIds = [];
+        const phys = physics.nodes.get(nodeId);
+        if (phys) phys.el.classList.remove('is-expanded');
+
+        while (queue.length > 0) {
+            const cid = queue.shift();
+            const cMeta = treeMeta.get(cid);
+            if (cMeta) {
+                queue.push(...cMeta.childrenIds);
+                treeMeta.delete(cid);
+            }
+            if (activeInfoNodeId === cid) closeInfoCard();
+            physics.removeNode(cid);
+        }
+    }
+
+    function spawnTwoChildren(parentNodeId) {
+        const parentMeta = treeMeta.get(parentNodeId);
+        const parentPhys = physics.nodes.get(parentNodeId);
+        if (!parentMeta || !parentPhys) return;
+
+        const parentItem = ALL_ITEMS.get(parentMeta.itemId);
+        const [itemLeft, itemRight] = pickTwoRandomItems(parentItem, parentMeta.depth);
+
+        parentPhys.el.classList.add('is-expanded');
+
+        const spawnPair = [
+            { item: itemLeft, side: -1 },
+            { item: itemRight, side: 1 },
+        ];
+
+        spawnPair.forEach(({ item, side }) => {
+            nodeSeq += 1;
+            const childId = `node-${nodeSeq}`;
+            const el = buildNodeElement(item, false, false);
+            el.dataset.nodeId = childId;
+            stageEl.appendChild(el);
+
+            const launchVx = side * (4.2 + Math.random() * 2.8);
+            const launchVy = -(4.8 + Math.random() * 2.6);
+
+            physics.addNode({
+                id: childId,
+                x: parentPhys.x + side * 14,
+                y: parentPhys.y + 10,
+                vx: launchVx,
+                vy: launchVy,
+                mass: item.mass || 1.0,
+                isRoot: false,
+                solo: false,
+                parentId: parentNodeId,
+                sideBias: side,
+                depth: parentMeta.depth + 1,
+                el,
+            });
+
+            treeMeta.set(childId, {
+                nodeId: childId,
+                itemId: item.id,
+                parentId: parentNodeId,
+                childrenIds: [],
+                depth: parentMeta.depth + 1,
+            });
+            parentMeta.childrenIds.push(childId);
+            registerDiscovery(item);
+        });
+
+        enforceNodeCap();
+        fx.burst(parentPhys.x, parentPhys.y, 18, 5.2);
+        sound.playBloom();
+    }
+
+    function morphNodeToNext(nodeId) {
+        const meta = treeMeta.get(nodeId);
+        const physNode = physics.nodes.get(nodeId);
+        if (!meta || !physNode || physNode.isRoot) return;
+
+        const nextFood = nextProductFromBag(meta.itemId);
+        updateNodeVisual(nodeId, nextFood);
+        fx.burst(physNode.x, physNode.y, 14, 4.4);
+        sound.playMorph();
+
+        // Give it a cute upward hop
+        if (!physNode.pinned) {
+            physNode.oldY = physNode.y + 4.5;
+        }
+    }
+
+    function handleNodeClick(nodeId) {
+        const meta = treeMeta.get(nodeId);
+        const physNode = physics.nodes.get(nodeId);
+        if (!meta || !physNode) return;
+
+        // Stage 1 -> Stage 2 transition on very first click
+        if (!hasBloomed && physNode.isRoot) {
+            hasBloomed = true;
+            document.body.classList.add('has-bloomed');
+            tapHintEl.classList.add('is-gone');
+            hudBottomEl.classList.remove('is-hidden');
+
+            physNode.el.classList.remove('is-root-solo');
+            physNode.el.classList.add('is-medallion', 'is-popping');
+            if (physNode.imgEl) physNode.imgEl.style.transform = '';
+            physics.setRootBloomed();
+            setTimeout(() => physNode.el.classList.remove('is-popping'), 520);
+
+            spawnTwoChildren(nodeId);
+            return;
+        }
+
+        const item = ALL_ITEMS.get(meta.itemId);
+
+        // If node is already expanded:
+        if (meta.childrenIds.length > 0) {
+            if (item && item.kind === 'product') {
+                // Clicking an already-expanded food product morphs it into the next product
+                morphNodeToNext(nodeId);
+            } else {
+                // Clicking an expanded banana form collapses its branch gently
+                collapseChildren(nodeId);
+                sound.playBounce(0.5);
+            }
+            return;
+        }
+
+        // Otherwise spawn 2 random children!
+        spawnTwoChildren(nodeId);
+    }
+
+    function handleNodeDoubleClick(nodeId) {
+        morphNodeToNext(nodeId);
+    }
+
+    function populateInfoCard(item, nodeId) {
+        infoWebpEl.srcset = item.webp;
+        infoImgEl.src = item.png;
+        infoImgEl.alt = item.name;
+        infoCategoryEl.textContent = item.category;
+        infoTitleEl.textContent = item.name;
+        infoTaglineEl.textContent = item.tagline;
+        infoDescEl.textContent = item.description;
+        infoPrepEl.textContent = item.prepNote;
+
+        const isRoot = nodeId && physics.rootId === nodeId;
+        btnMorphNext.style.display = nodeId && !isRoot ? 'inline-flex' : 'none';
+    }
+
+    function openInfoCard(nodeId) {
+        const meta = treeMeta.get(nodeId);
+        if (!meta) return;
+        const item = ALL_ITEMS.get(meta.itemId);
+        if (!item) return;
+
+        activeInfoNodeId = nodeId;
+        populateInfoCard(item, nodeId);
+        infoCardEl.classList.remove('is-hidden');
+        infoCardEl.setAttribute('aria-hidden', 'false');
+    }
+
+    function openInfoCardForProduct(item) {
+        activeInfoNodeId = null;
+        populateInfoCard(item, null);
+        infoCardEl.classList.remove('is-hidden');
+        infoCardEl.setAttribute('aria-hidden', 'false');
+    }
+
+    function closeInfoCard() {
+        activeInfoNodeId = null;
+        infoCardEl.classList.add('is-hidden');
+        infoCardEl.setAttribute('aria-hidden', 'true');
+    }
+
+    function renderCollectionGrid() {
+        collectionGridEl.innerHTML = '';
+        PRODUCTS.forEach((product) => {
+            const unlocked = discoveredProductIds.has(product.id);
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = `pantry-slot ${unlocked ? '' : 'is-locked'}`;
+            btn.disabled = !unlocked;
+            btn.innerHTML = `
+                <picture>
+                    <source srcset="${product.webp}" type="image/webp">
+                    <img src="${product.png}" alt="${unlocked ? product.name : 'Undiscovered banana treat'}" loading="lazy">
+                </picture>
+                <span class="pantry-slot-name">${unlocked ? product.name : '???'}</span>
+            `;
+            if (unlocked) {
+                btn.addEventListener('click', () => {
+                    closeDrawer();
+                    openInfoCardForProduct(product);
+                });
+            }
+            collectionGridEl.appendChild(btn);
+        });
+    }
+
+    function openDrawer() {
+        renderCollectionGrid();
+        drawerBackdropEl.classList.remove('is-hidden');
+        drawerBackdropEl.setAttribute('aria-hidden', 'false');
+        trackerBtn.setAttribute('aria-expanded', 'true');
+    }
+
+    function closeDrawer() {
+        drawerBackdropEl.classList.add('is-hidden');
+        drawerBackdropEl.setAttribute('aria-hidden', 'true');
+        trackerBtn.setAttribute('aria-expanded', 'false');
+    }
+
+    function initRootNode() {
+        const rootItem = ALL_ITEMS.get('banana-bunch') || FORMS[0];
+        if (!rootItem) return;
+
+        nodeSeq = 1;
+        const rootId = 'node-1';
+        const el = buildNodeElement(rootItem, true, true);
+        el.dataset.nodeId = rootId;
+        stageEl.appendChild(el);
+
+        const anchor = physics.getRootAnchor(true);
+        physics.addNode({
+            id: rootId,
+            x: anchor.x,
+            y: anchor.y,
+            anchorX: anchor.x,
+            anchorY: anchor.y,
+            mass: rootItem.mass || 1.45,
+            isRoot: true,
+            solo: true,
+            parentId: null,
+            depth: 0,
+            el,
+        });
+
+        treeMeta.set(rootId, {
+            nodeId: rootId,
+            itemId: rootItem.id,
+            parentId: null,
+            childrenIds: [],
+            depth: 0,
+        });
+    }
+
+    function resetExperience() {
+        closeInfoCard();
+        closeDrawer();
+        physics.clearChildren();
+
+        const rootId = physics.rootId;
+        const rootMeta = treeMeta.get(rootId);
+        treeMeta.clear();
+
+        if (rootMeta) {
+            rootMeta.childrenIds = [];
+            treeMeta.set(rootId, rootMeta);
+        }
+
+        const rootPhys = physics.nodes.get(rootId);
+        if (rootPhys) {
+            rootPhys.el.classList.remove('is-medallion', 'is-expanded');
+            rootPhys.el.classList.add('is-root-solo');
+        }
+        physics.resetRootSolo();
+
+        hasBloomed = false;
+        document.body.classList.remove('has-bloomed');
+        tapHintEl.classList.remove('is-gone');
+        hudBottomEl.classList.add('is-hidden');
+
+        if (physics.zeroG) {
+            physics.setZeroG(false);
+            btnGravity.setAttribute('aria-pressed', 'false');
+            gravityLabel.textContent = 'Zero-G';
+            gravityIcon.textContent = '🪽';
+        }
+    }
+
+    function preloadRemainingAssets() {
+        const startPreload = () => {
+            const supportsWebP = document.createElement('canvas').toDataURL('image/webp').indexOf('data:image/webp') === 0;
+            for (const item of ALL_ITEMS.values()) {
+                if (item.id === 'banana-bunch') continue;
+                const img = new Image();
+                img.decoding = 'async';
+                img.src = supportsWebP ? item.webp : item.png;
+            }
+        };
+        if ('requestIdleCallback' in window) {
+            window.requestIdleCallback(startPreload, { timeout: 1500 });
+        } else {
+            setTimeout(startPreload, 450);
+        }
+    }
+
+    // Initialize Physics Engine
+    const physics = new BananaPhysics({
+        stageEl,
+        edgeLayerEl,
+        onSparkle: (x, y, count) => fx.burst(x, y, count, 2.2),
+        onBounce: (intensity) => sound.playBounce(intensity),
+        onNodeClick: handleNodeClick,
+        onNodeDoubleClick: handleNodeDoubleClick,
+        onNodeContext: openInfoCard,
+    });
+
+    // Wire HUD Controls
+    btnShake.addEventListener('click', () => {
+        physics.shake();
+        fx.burst(window.innerWidth * 0.5, window.innerHeight * 0.3, 12, 4.2);
+    });
+
+    btnGravity.addEventListener('click', () => {
+        const nextZeroG = !physics.zeroG;
+        physics.setZeroG(nextZeroG);
+        btnGravity.setAttribute('aria-pressed', String(nextZeroG));
+        gravityLabel.textContent = nextZeroG ? 'Gravity' : 'Zero-G';
+        gravityIcon.textContent = nextZeroG ? '🍎' : '🪽';
+        sound.playMorph();
+    });
+
+    btnSound.addEventListener('click', () => {
+        sound.enabled = !sound.enabled;
+        btnSound.setAttribute('aria-pressed', String(sound.enabled));
+        soundIcon.textContent = sound.enabled ? '🔔' : '🔕';
+        if (sound.enabled) sound.playBloom();
+    });
+
+    btnReset.addEventListener('click', () => {
+        resetExperience();
+        sound.playBounce(0.6);
+    });
+
+    btnMorphNext.addEventListener('click', () => {
+        if (activeInfoNodeId) {
+            morphNodeToNext(activeInfoNodeId);
+        }
+    });
+
+    infoCloseBtn.addEventListener('click', closeInfoCard);
+    trackerBtn.addEventListener('click', openDrawer);
+    drawerCloseBtn.addEventListener('click', closeDrawer);
+    drawerBackdropEl.addEventListener('click', (e) => {
+        if (e.target === drawerBackdropEl) closeDrawer();
+    });
+
+    window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            closeInfoCard();
+            closeDrawer();
+        }
+    });
+
+    // Boot
+    initRootNode();
+    updateTrackerUI();
+    physics.start();
+    preloadRemainingAssets();
+})();
