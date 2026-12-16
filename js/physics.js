@@ -9,6 +9,7 @@
         constructor(options) {
             this.stageEl = options.stageEl;
             this.edgeLayerEl = options.edgeLayerEl;
+            this.mode = options.mode === 'stack' ? 'stack' : 'tree';
             this.onSparkle = options.onSparkle || function () {};
             this.onBounce = options.onBounce || function () {};
             this.onNodeClick = options.onNodeClick || function () {};
@@ -54,7 +55,11 @@
             if (this.zeroG) {
                 for (const node of this.nodes.values()) {
                     if (!node.pinned) {
-                        node.oldY += (Math.random() * 1.4 + 0.6);
+                        // Lift resting or hanging items into weightless mid-air drift
+                        const liftY = 3.4 + Math.random() * 4.2;
+                        const driftX = (Math.random() - 0.5) * 3.2;
+                        node.oldY = node.y + liftY;
+                        node.oldX = node.x - driftX;
                     }
                 }
             }
@@ -103,6 +108,7 @@
                 visualEl: nodeConfig.el.querySelector('.node-visual'),
                 imgEl: nodeConfig.el.querySelector('img'),
                 tiltAngle: 0,
+                floatPhase: Math.random() * Math.PI * 2,
                 createdAt: performance.now(),
             };
 
@@ -114,7 +120,7 @@
             this._attachNodeEvents(node);
             this._applyTransform(node);
 
-            if (node.parentId && this.nodes.has(node.parentId)) {
+            if (this.mode === 'tree' && node.parentId && this.nodes.has(node.parentId)) {
                 this._createEdge(node.parentId, node.id);
             }
 
@@ -372,8 +378,11 @@
         }
 
         _integrate(dtRatio, now) {
-            const damping = this.zeroG ? 0.986 : 0.982;
-            const gravity = this.reducedMotion ? 0.16 : (this.zeroG ? 0.02 : 0.34);
+            const isStack = this.mode === 'stack';
+            const damping = this.zeroG ? 0.991 : (isStack ? 0.985 : 0.982);
+            const gravity = this.zeroG
+                ? 0
+                : (this.reducedMotion ? 0.18 : (isStack ? 0.48 : 0.34));
 
             for (const node of this.nodes.values()) {
                 const isBeingDragged = this.dragState && this.dragState.nodeId === node.id && this.dragState.moved > 5;
@@ -394,14 +403,19 @@
                 node.oldX = node.x;
                 node.oldY = node.y;
 
-                // Subtle zero-G organic bobbing or side-branch opening breeze
-                let fx = node.sideBias * 0.045;
+                // Subtle zero-G organic currents or tree side-branch opening breeze
+                let fx = isStack ? 0 : node.sideBias * 0.045;
                 let fy = gravity * node.mass;
 
-                if (this.zeroG && !this.reducedMotion) {
-                    const phase = now * 0.0018 + node.createdAt * 0.01;
-                    fx += Math.cos(phase) * 0.035;
-                    fy += Math.sin(phase * 1.2) * 0.045;
+                if (this.zeroG) {
+                    const phase = now * 0.0015 + node.floatPhase;
+                    const waveScale = this.reducedMotion ? 0.35 : 1;
+                    fx += Math.cos(phase) * 0.042 * waveScale;
+                    fy += Math.sin(phase * 1.25) * 0.042 * waveScale;
+
+                    // Gentle mid-screen suspension so zero-G items float around rather than clinging to floor/ceiling
+                    if (node.y > this.vh * 0.68) fy -= 0.032;
+                    else if (node.y < this.vh * 0.24) fy += 0.022;
                 }
 
                 node.x += vx + fx * dtRatio * dtRatio;
@@ -410,48 +424,54 @@
         }
 
         _solveConstraints() {
-            const iterations = 4;
+            const isStack = this.mode === 'stack';
+            const iterations = isStack ? 6 : 4;
             const padSide = 16;
             const padTop = 74;
-            const padBottom = 86;
+            const padBottom = isStack ? (this.vw <= 640 ? 86 : 94) : 86;
 
             for (let iter = 0; iter < iterations; iter++) {
-                // 1. Parent-child elastic spring tethers
-                for (const node of this.nodes.values()) {
-                    if (!node.parentId) continue;
-                    const parent = this.nodes.get(node.parentId);
-                    if (!parent) continue;
+                // 1. Parent-child elastic spring tethers (Tree mode only)
+                if (!isStack) {
+                    for (const node of this.nodes.values()) {
+                        if (!node.parentId) continue;
+                        const parent = this.nodes.get(node.parentId);
+                        if (!parent) continue;
 
-                    const dx = node.x - parent.x;
-                    const dy = node.y - parent.y;
-                    const dist = Math.hypot(dx, dy) || 0.001;
+                        const dx = node.x - parent.x;
+                        const dy = node.y - parent.y;
+                        const dist = Math.hypot(dx, dy) || 0.001;
 
-                    // Elastic string: pulls when stretched beyond restLen, gentle minimum spacing when too close
-                    if (dist > node.restLen) {
-                        const diff = (dist - node.restLen) / dist;
-                        const stiffness = 0.22;
-                        const pullX = dx * diff * stiffness;
-                        const pullY = dy * diff * stiffness;
+                        // Elastic string: pulls when stretched beyond restLen, gentle minimum spacing when too close
+                        if (dist > node.restLen) {
+                            const diff = (dist - node.restLen) / dist;
+                            const stiffness = 0.22;
+                            const pullX = dx * diff * stiffness;
+                            const pullY = dy * diff * stiffness;
 
-                        if (parent.pinned) {
-                            node.x -= pullX;
-                            node.y -= pullY;
-                        } else {
-                            node.x -= pullX * 0.72;
-                            node.y -= pullY * 0.72;
-                            parent.x += pullX * 0.28;
-                            parent.y += pullY * 0.28;
+                            if (parent.pinned) {
+                                node.x -= pullX;
+                                node.y -= pullY;
+                            } else {
+                                node.x -= pullX * 0.72;
+                                node.y -= pullY * 0.72;
+                                parent.x += pullX * 0.28;
+                                parent.y += pullY * 0.28;
+                            }
+                        } else if (dist < node.radius + parent.radius + 14) {
+                            const minDist = node.radius + parent.radius + 14;
+                            const push = (minDist - dist) / dist * 0.16;
+                            node.x += dx * push;
+                            node.y += dy * push;
                         }
-                    } else if (dist < node.radius + parent.radius + 14) {
-                        const minDist = node.radius + parent.radius + 14;
-                        const push = (minDist - dist) / dist * 0.16;
-                        node.x += dx * push;
-                        node.y += dy * push;
                     }
                 }
 
                 // 2. Soft node-to-node collision repulsion
                 const list = Array.from(this.nodes.values());
+                const spacingPad = isStack ? -4 : 10;
+                const softness = isStack ? 0.56 : 0.42;
+
                 for (let i = 0; i < list.length; i++) {
                     const a = list[i];
                     for (let j = i + 1; j < list.length; j++) {
@@ -459,14 +479,13 @@
                         const dx = b.x - a.x;
                         const dy = b.y - a.y;
                         const dist = Math.hypot(dx, dy) || 0.001;
-                        const minDist = a.radius + b.radius + 14;
+                        const minDist = a.radius + b.radius + spacingPad;
 
                         if (dist < minDist) {
                             const overlap = (minDist - dist) / dist;
                             const totalMass = a.mass + b.mass;
                             const weightA = b.mass / totalMass;
                             const weightB = a.mass / totalMass;
-                            const softness = 0.42;
 
                             const moveX = dx * overlap * softness;
                             const moveY = dy * overlap * softness;
@@ -484,6 +503,7 @@
                 }
 
                 // 3. Viewport boundary walls & soft bounce
+                const bounceRestitution = this.zeroG ? 0.85 : (isStack ? 0.36 : 0.45);
                 for (const node of list) {
                     if (node.pinned) continue;
                     const minX = padSide + node.radius;
@@ -494,21 +514,25 @@
                     if (node.x < minX) {
                         const vx = node.x - node.oldX;
                         node.x = minX;
-                        node.oldX = node.x + vx * 0.45;
+                        node.oldX = node.x + vx * bounceRestitution;
                     } else if (node.x > maxX) {
                         const vx = node.x - node.oldX;
                         node.x = maxX;
-                        node.oldX = node.x + vx * 0.45;
+                        node.oldX = node.x + vx * bounceRestitution;
                     }
 
                     if (node.y < minY) {
                         const vy = node.y - node.oldY;
                         node.y = minY;
-                        node.oldY = node.y + vy * 0.45;
+                        node.oldY = node.y + vy * bounceRestitution;
                     } else if (node.y > maxY) {
                         const vy = node.y - node.oldY;
                         node.y = maxY;
-                        node.oldY = node.y + vy * 0.45;
+                        node.oldY = node.y + vy * bounceRestitution;
+                        if (isStack && !this.zeroG) {
+                            const vxFloor = (node.x - node.oldX) * 0.86;
+                            node.oldX = node.x - vxFloor;
+                        }
                         if (iter === iterations - 1 && Math.abs(vy) > 4.2) {
                             this._triggerBounceSound(Math.min(1, Math.abs(vy) / 14));
                         }

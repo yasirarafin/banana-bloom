@@ -225,6 +225,49 @@ body {
     pointer-events: auto;
 }
 
+.hud-top-left {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.mode-switcher {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 4px;
+    opacity: 0.72;
+    transition: opacity 0.3s ease, transform 0.25s ease;
+}
+
+.mode-switcher:hover,
+body.has-bloomed .mode-switcher {
+    opacity: 1;
+}
+
+.mode-link {
+    text-decoration: none;
+    color: var(--ink-soft);
+    font-family: var(--font-display);
+    font-size: 0.8rem;
+    font-weight: 600;
+    padding: 4px 11px;
+    border-radius: 999px;
+    transition: background 0.2s ease, color 0.2s ease;
+}
+
+.mode-link:hover {
+    color: var(--ink-plum);
+    background: var(--btn-hover-bg);
+}
+
+.mode-link.is-active {
+    color: var(--active-pill-ink);
+    background: var(--active-pill-bg);
+    box-shadow: inset 0 0 0 1px var(--glass-border);
+}
+
 .brand-pill {
     display: inline-flex;
     align-items: center;
@@ -265,7 +308,7 @@ body.has-bloomed .tracker-pill {
 }
 
 .tracker-pill:hover {
-    background: rgba(255, 255, 255, 0.82);
+    background: var(--btn-hover-bg);
     transform: translateY(-2px);
 }
 
@@ -311,7 +354,7 @@ body.has-bloomed .tracker-pill {
 }
 
 .ctrl-btn:hover {
-    background: rgba(255, 255, 255, 0.72);
+    background: var(--btn-hover-bg);
     transform: translateY(-1px);
 }
 
@@ -320,9 +363,9 @@ body.has-bloomed .tracker-pill {
 }
 
 .ctrl-btn[aria-pressed="true"] {
-    background: linear-gradient(135deg, rgba(255, 130, 178, 0.32), rgba(255, 224, 155, 0.42));
-    color: #7d1b49;
-    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.75);
+    background: var(--btn-pressed-bg);
+    color: var(--btn-pressed-ink);
+    box-shadow: inset 0 0 0 1px var(--glass-border);
 }
 
 .ctrl-reset:hover {
@@ -341,6 +384,29 @@ body.has-bloomed .tracker-pill {
     width: 100vw;
     height: 100vh;
     touch-action: none;
+}
+
+/* Glowing Frosted Glass Ground Shelf (Stack Mode) */
+.ground-shelf {
+    position: fixed;
+    left: max(18px, 3vw);
+    right: max(18px, 3vw);
+    bottom: 84px;
+    height: 10px;
+    z-index: 4;
+    border-radius: 999px;
+    background: var(--shelf-bg);
+    border: 1px solid var(--medallion-border);
+    box-shadow: var(--shelf-shadow);
+    pointer-events: none;
+    opacity: 0;
+    transform: translateY(12px) scaleX(0.92);
+    transition: opacity 0.45s ease, transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+body.has-bloomed .ground-shelf {
+    opacity: 1;
+    transform: translateY(0) scaleX(1);
 }
 
 .tap-hint {
@@ -390,7 +456,9 @@ body.has-bloomed .tracker-pill {
 }
 
 .banana-node:focus-visible .node-visual {
-    box-shadow: 0 0 0 3px var(--accent-rose), 0 0 0 6px rgba(255, 255, 255, 0.85), var(--glass-shadow);
+    outline: 2.5px dashed var(--accent-rose);
+    outline-offset: 4px;
+    border-radius: 50%;
 }
 
 /* Visual surface inside node (scales independently from physics translation) */
@@ -426,10 +494,20 @@ body.has-bloomed .tracker-pill {
     pointer-events: none;
 }
 
+.banana-node.is-root-solo .node-visual picture {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+}
+
 .banana-node.is-root-solo .node-visual img {
     width: 100%;
     height: 100%;
     object-fit: contain;
+    pointer-events: none;
     filter: drop-shadow(0 18px 28px rgba(178, 78, 120, 0.24));
     transition: transform 0.16s ease-out, filter 0.25s ease;
 }
@@ -448,35 +526,25 @@ body.has-bloomed .tracker-pill {
     50% { transform: translateX(-50%) scale(0.84); opacity: 0.45; }
 }
 
-/* Frosted Glass Medallions (Active tree nodes & bloomed root) */
+/* Pure Transparent Cutout Assets (Active tree/stack nodes & bloomed root) */
 .banana-node.is-medallion .node-visual {
     width: var(--medallion-size);
     height: var(--medallion-size);
-    padding: 12%;
-    border-radius: 34% 34% 38% 38% / 36% 36% 36% 36%;
-    background: linear-gradient(145deg, rgba(255, 255, 255, 0.78) 0%, rgba(255, 228, 240, 0.52) 55%, rgba(255, 244, 214, 0.64) 100%);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    border: 1.5px solid rgba(255, 255, 255, 0.88);
-    box-shadow:
-        0 14px 30px rgba(179, 76, 122, 0.16),
-        inset 0 2px 6px rgba(255, 255, 255, 0.95),
-        inset 0 -6px 14px rgba(255, 182, 212, 0.24);
+    padding: 0;
+    background: transparent;
+    border: none;
+    box-shadow: none;
 }
 
 .banana-node.is-root.is-medallion .node-visual {
-    width: calc(var(--medallion-size) * 1.16);
-    height: calc(var(--medallion-size) * 1.16);
-    border-radius: 50%;
-    background: linear-gradient(145deg, rgba(255, 255, 255, 0.86) 0%, rgba(255, 232, 198, 0.68) 100%);
+    width: calc(var(--medallion-size) * 1.18);
+    height: calc(var(--medallion-size) * 1.18);
+    background: transparent;
 }
 
 .banana-node.is-medallion:hover .node-visual {
-    transform: scale(1.07);
-    box-shadow:
-        0 18px 36px rgba(232, 74, 135, 0.24),
-        0 0 22px rgba(255, 218, 152, 0.48),
-        inset 0 2px 6px rgba(255, 255, 255, 0.98);
+    transform: scale(1.09);
+    box-shadow: none;
 }
 
 .banana-node.is-medallion .node-visual picture {
@@ -495,8 +563,12 @@ body.has-bloomed .tracker-pill {
     height: auto;
     object-fit: contain;
     pointer-events: none;
-    filter: drop-shadow(0 6px 10px rgba(122, 52, 78, 0.18));
-    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    filter: var(--asset-shadow);
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), filter 0.25s ease;
+}
+
+.banana-node.is-medallion:hover .node-visual img {
+    filter: var(--asset-hover-shadow);
 }
 
 .banana-node.is-popping .node-visual {
@@ -527,8 +599,8 @@ body.has-bloomed .tracker-pill {
     white-space: nowrap;
     padding: 4px 10px;
     border-radius: 999px;
-    background: rgba(255, 252, 254, 0.9);
-    border: 1px solid rgba(255, 255, 255, 0.95);
+    background: var(--label-bg);
+    border: 1px solid var(--label-border);
     box-shadow: 0 6px 16px rgba(154, 58, 102, 0.14);
     font-family: var(--font-display);
     font-size: 0.74rem;
@@ -580,9 +652,9 @@ body.has-bloomed .tracker-pill {
     transform: scale(1.14) !important;
 }
 
-/* Expanded indicator ring */
-.banana-node.is-expanded .node-visual {
-    border-color: rgba(255, 165, 198, 0.95);
+/* Subtle hover aura for expanded parent nodes (pure cutouts) */
+.banana-node.is-expanded .node-visual img {
+    filter: var(--asset-shadow) drop-shadow(0 0 8px rgba(255, 165, 198, 0.35));
 }
 
 /* ==========================================================================
@@ -616,8 +688,8 @@ body.has-bloomed .tracker-pill {
     width: 28px;
     height: 28px;
     border-radius: 50%;
-    border: 1px solid rgba(255, 255, 255, 0.9);
-    background: rgba(255, 224, 238, 0.72);
+    border: 1px solid var(--glass-border);
+    background: var(--close-bg);
     color: var(--ink-plum);
     font-size: 0.78rem;
     font-weight: 700;
@@ -629,7 +701,7 @@ body.has-bloomed .tracker-pill {
 }
 
 .icon-close:hover {
-    background: rgba(255, 182, 212, 0.95);
+    background: var(--close-hover-bg);
     transform: scale(1.08);
 }
 
@@ -638,8 +710,8 @@ body.has-bloomed .tracker-pill {
     height: 88px;
     border-radius: 22px;
     padding: 10px;
-    background: linear-gradient(145deg, rgba(255, 255, 255, 0.85), rgba(255, 224, 238, 0.55));
-    border: 1px solid rgba(255, 255, 255, 0.95);
+    background: var(--info-visual-bg);
+    border: 1px solid var(--medallion-border);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -660,8 +732,8 @@ body.has-bloomed .tracker-pill {
     display: inline-block;
     padding: 2px 9px;
     border-radius: 999px;
-    background: rgba(255, 130, 178, 0.2);
-    color: #9e2959;
+    background: var(--badge-bg);
+    color: var(--badge-ink);
     font-size: 0.69rem;
     font-weight: 700;
     text-transform: uppercase;
@@ -694,8 +766,8 @@ body.has-bloomed .tracker-pill {
     margin: 0 0 10px;
     font-size: 0.71rem;
     line-height: 1.35;
-    color: #8c4868;
-    background: rgba(255, 240, 214, 0.65);
+    color: var(--prep-ink);
+    background: var(--prep-bg);
     padding: 5px 8px;
     border-radius: 10px;
 }
@@ -792,8 +864,9 @@ body.has-bloomed .tracker-pill {
 .pantry-slot {
     padding: 10px 8px;
     border-radius: 18px;
-    border: 1.5px solid rgba(255, 255, 255, 0.85);
-    background: rgba(255, 255, 255, 0.56);
+    border: 1.5px solid var(--pantry-border);
+    background: var(--pantry-bg);
+    color: var(--ink-plum);
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -805,7 +878,7 @@ body.has-bloomed .tracker-pill {
 
 .pantry-slot:hover {
     transform: translateY(-2px);
-    background: rgba(255, 255, 255, 0.84);
+    background: var(--pantry-hover-bg);
 }
 
 .pantry-slot.is-locked {
@@ -815,7 +888,7 @@ body.has-bloomed .tracker-pill {
 
 .pantry-slot.is-locked:hover {
     transform: none;
-    background: rgba(255, 255, 255, 0.56);
+    background: var(--pantry-bg);
 }
 
 .pantry-slot img {
@@ -850,8 +923,8 @@ body.has-bloomed .tracker-pill {
     font-family: var(--font-display);
     font-size: 0.92rem;
     font-weight: 600;
-    color: #7d1b49;
-    background: linear-gradient(135deg, rgba(255, 245, 214, 0.92), rgba(255, 214, 232, 0.92));
+    color: var(--toast-ink);
+    background: var(--toast-bg);
     transition: opacity 0.35s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
     pointer-events: none;
     white-space: nowrap;
@@ -879,8 +952,18 @@ body.has-bloomed .tracker-pill {
     }
 
     .ctrl-btn {
-        padding: 7px 10px;
-        font-size: 0.78rem;
+        padding: 7px 9px;
+        font-size: 0.75rem;
+        white-space: nowrap;
+    }
+
+    .mode-link {
+        padding: 4px 8px;
+        font-size: 0.74rem;
+    }
+
+    .ground-shelf {
+        bottom: 76px;
     }
 
     .info-card {
@@ -895,11 +978,6 @@ body.has-bloomed .tracker-pill {
     .info-visual {
         width: 72px;
         height: 72px;
-    }
-
-    .node-info-btn {
-        opacity: 1;
-        transform: scale(0.92);
     }
 
     .celebration-toast {

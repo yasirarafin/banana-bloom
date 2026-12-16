@@ -1,0 +1,549 @@
+/* ==========================================================================
+   Banana Bloom — 12 Dual-Mode (Light & Dark) Gradient & Texture Themes
+   ========================================================================== */
+
+:root {
+    /* Adaptive UI Glass & Ink Tokens (Light defaults) */
+    --medallion-bg: linear-gradient(145deg, rgba(255, 255, 255, 0.78) 0%, rgba(255, 228, 240, 0.52) 55%, rgba(255, 244, 214, 0.64) 100%);
+    --medallion-root-bg: linear-gradient(145deg, rgba(255, 255, 255, 0.86) 0%, rgba(255, 232, 198, 0.68) 100%);
+    --medallion-border: rgba(255, 255, 255, 0.88);
+    --medallion-shadow: 0 14px 30px rgba(179, 76, 122, 0.16), inset 0 2px 6px rgba(255, 255, 255, 0.95), inset 0 -6px 14px rgba(255, 182, 212, 0.24);
+    --medallion-hover-shadow: 0 18px 36px rgba(232, 74, 135, 0.24), 0 0 22px rgba(255, 218, 152, 0.48), inset 0 2px 6px rgba(255, 255, 255, 0.98);
+    --asset-shadow: drop-shadow(0 10px 16px rgba(122, 52, 78, 0.22)) drop-shadow(0 2px 5px rgba(80, 32, 52, 0.14));
+    --asset-hover-shadow: drop-shadow(0 16px 24px rgba(232, 74, 135, 0.3)) drop-shadow(0 0 14px rgba(255, 224, 152, 0.52));
+    --label-bg: rgba(255, 252, 254, 0.92);
+    --label-border: rgba(255, 255, 255, 0.95);
+    --prep-bg: rgba(255, 240, 214, 0.68);
+    --prep-ink: #8c4868;
+    --badge-bg: rgba(255, 130, 178, 0.2);
+    --badge-ink: #9e2959;
+    --pantry-bg: rgba(255, 255, 255, 0.56);
+    --pantry-hover-bg: rgba(255, 255, 255, 0.84);
+    --pantry-border: rgba(255, 255, 255, 0.85);
+    --shelf-bg: linear-gradient(90deg, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0.85) 20%, rgba(255, 224, 238, 0.92) 50%, rgba(255, 255, 255, 0.85) 80%, rgba(255, 255, 255, 0.28) 100%);
+    --shelf-shadow: 0 0 22px rgba(255, 165, 200, 0.45), 0 8px 20px rgba(173, 78, 121, 0.14), inset 0 1px 2px rgba(255, 255, 255, 0.98);
+    --toast-bg: linear-gradient(135deg, rgba(255, 245, 214, 0.92), rgba(255, 214, 232, 0.92));
+    --toast-ink: #7d1b49;
+    --btn-hover-bg: rgba(255, 255, 255, 0.72);
+    --btn-pressed-bg: linear-gradient(135deg, rgba(255, 130, 178, 0.32), rgba(255, 224, 155, 0.42));
+    --btn-pressed-ink: #7d1b49;
+    --info-visual-bg: linear-gradient(145deg, rgba(255, 255, 255, 0.85), rgba(255, 224, 238, 0.55));
+    --close-bg: rgba(255, 224, 238, 0.72);
+    --close-hover-bg: rgba(255, 182, 212, 0.95);
+    --active-pill-bg: linear-gradient(135deg, rgba(255, 166, 200, 0.55), rgba(255, 232, 178, 0.75));
+    --active-pill-ink: #7d1b49;
+}
+
+html[data-scheme="dark"] {
+    --ink-plum: #fdf2f8;
+    --ink-soft: #e2bfd2;
+    --glass-bg: rgba(34, 21, 32, 0.62);
+    --glass-bg-strong: rgba(26, 17, 26, 0.88);
+    --glass-border: rgba(255, 224, 240, 0.22);
+    --glass-shadow: 0 14px 36px rgba(0, 0, 0, 0.45), inset 0 1px 1px rgba(255, 255, 255, 0.14);
+
+    --medallion-bg: linear-gradient(145deg, rgba(64, 42, 60, 0.62) 0%, rgba(40, 25, 38, 0.54) 58%, rgba(58, 42, 28, 0.52) 100%);
+    --medallion-root-bg: linear-gradient(145deg, rgba(72, 48, 66, 0.72) 0%, rgba(56, 40, 26, 0.62) 100%);
+    --medallion-border: rgba(255, 214, 232, 0.28);
+    --medallion-shadow: 0 16px 34px rgba(0, 0, 0, 0.44), inset 0 2px 6px rgba(255, 255, 255, 0.14), inset 0 -6px 14px rgba(255, 130, 178, 0.14);
+    --medallion-hover-shadow: 0 20px 42px rgba(0, 0, 0, 0.52), 0 0 24px rgba(255, 176, 210, 0.32), inset 0 2px 6px rgba(255, 255, 255, 0.22);
+    --asset-shadow: drop-shadow(0 12px 20px rgba(0, 0, 0, 0.58)) drop-shadow(0 0 12px rgba(255, 224, 240, 0.16));
+    --asset-hover-shadow: drop-shadow(0 16px 26px rgba(0, 0, 0, 0.65)) drop-shadow(0 0 16px rgba(255, 176, 210, 0.45));
+    --label-bg: rgba(28, 18, 28, 0.88);
+    --label-border: rgba(255, 214, 232, 0.28);
+    --prep-bg: rgba(255, 214, 152, 0.12);
+    --prep-ink: #ffdca8;
+    --badge-bg: rgba(255, 143, 184, 0.22);
+    --badge-ink: #ffb3d1;
+    --pantry-bg: rgba(255, 255, 255, 0.06);
+    --pantry-hover-bg: rgba(255, 255, 255, 0.14);
+    --pantry-border: rgba(255, 214, 232, 0.18);
+    --shelf-bg: linear-gradient(90deg, rgba(255, 214, 232, 0.12) 0%, rgba(255, 198, 224, 0.55) 25%, rgba(255, 232, 184, 0.65) 50%, rgba(255, 198, 224, 0.55) 75%, rgba(255, 214, 232, 0.12) 100%);
+    --shelf-shadow: 0 0 26px rgba(255, 143, 184, 0.35), 0 8px 22px rgba(0, 0, 0, 0.5), inset 0 1px 2px rgba(255, 255, 255, 0.38);
+    --toast-bg: linear-gradient(135deg, rgba(56, 30, 50, 0.94), rgba(48, 36, 24, 0.94));
+    --toast-ink: #ffe4f0;
+    --btn-hover-bg: rgba(255, 255, 255, 0.12);
+    --btn-pressed-bg: linear-gradient(135deg, rgba(255, 130, 178, 0.35), rgba(255, 200, 120, 0.28));
+    --btn-pressed-ink: #ffeef6;
+    --info-visual-bg: linear-gradient(145deg, rgba(64, 42, 60, 0.72), rgba(38, 24, 36, 0.72));
+    --close-bg: rgba(255, 182, 212, 0.18);
+    --close-hover-bg: rgba(255, 143, 184, 0.38);
+    --active-pill-bg: linear-gradient(135deg, rgba(255, 130, 178, 0.4), rgba(247, 178, 103, 0.35));
+    --active-pill-ink: #fff4fa;
+}
+
+/* ==========================================================================
+   Background Stage Layers (Base Gradient + Texture Overlay + Ambient)
+   ========================================================================== */
+
+.bg-stage {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    pointer-events: none;
+    transition: background 0.55s ease;
+}
+
+.bg-texture,
+.bg-ambient {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    transition: opacity 0.45s ease;
+}
+
+/* 1. Strawberry Banana Milkshake (Day & Midnight Berry) */
+html[data-theme="strawberry-milkshake"][data-scheme="light"] .bg-stage {
+    background: linear-gradient(135deg, #FFF6CC 0%, #FFD6E0 52%, #FFFDF7 100%);
+}
+html[data-theme="strawberry-milkshake"][data-scheme="dark"] .bg-stage {
+    background: linear-gradient(135deg, #1E121D 0%, #38182F 52%, #2B2118 100%);
+}
+html[data-theme="strawberry-milkshake"] .bg-texture {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+    opacity: 0.065;
+    mix-blend-mode: overlay;
+}
+html[data-theme="strawberry-milkshake"][data-scheme="dark"] .bg-texture {
+    opacity: 0.09;
+    mix-blend-mode: soft-light;
+}
+html[data-theme="strawberry-milkshake"][data-scheme="light"] .bg-ambient {
+    background:
+        radial-gradient(circle at 18% 22%, rgba(255, 198, 220, 0.55), transparent 55%),
+        radial-gradient(circle at 80% 78%, rgba(255, 242, 184, 0.5), transparent 55%);
+}
+html[data-theme="strawberry-milkshake"][data-scheme="dark"] .bg-ambient {
+    background:
+        radial-gradient(circle at 20% 24%, rgba(168, 56, 120, 0.24), transparent 55%),
+        radial-gradient(circle at 78% 76%, rgba(196, 146, 72, 0.16), transparent 55%);
+}
+
+/* 2. Cotton Candy Cloud (Daylight Sky & Neon Nebula) */
+html[data-theme="cotton-candy"][data-scheme="light"] .bg-stage {
+    background: linear-gradient(135deg, #FFCAD4 0%, #E2D1F9 52%, #D8F3FF 100%);
+}
+html[data-theme="cotton-candy"][data-scheme="dark"] .bg-stage {
+    background: linear-gradient(135deg, #121024 0%, #2A1B47 52%, #3B1936 100%);
+}
+html[data-theme="cotton-candy"][data-scheme="light"] .bg-texture {
+    background-image:
+        radial-gradient(circle at 16% 24%, rgba(255, 255, 255, 0.45) 0 42px, transparent 62px),
+        radial-gradient(circle at 78% 20%, rgba(255, 255, 255, 0.36) 0 56px, transparent 84px),
+        radial-gradient(circle at 34% 74%, rgba(255, 214, 232, 0.45) 0 48px, transparent 74px),
+        radial-gradient(circle at 84% 72%, rgba(216, 243, 255, 0.55) 0 64px, transparent 92px);
+    animation: gentleDrift 18s ease-in-out infinite alternate;
+}
+html[data-theme="cotton-candy"][data-scheme="dark"] .bg-texture {
+    background-image:
+        radial-gradient(circle at 18% 26%, rgba(255, 166, 212, 0.18) 0 46px, transparent 76px),
+        radial-gradient(circle at 76% 22%, rgba(168, 198, 255, 0.18) 0 58px, transparent 94px),
+        radial-gradient(circle at 38% 76%, rgba(212, 166, 255, 0.16) 0 54px, transparent 88px),
+        radial-gradient(circle at 82% 72%, rgba(255, 180, 216, 0.15) 0 66px, transparent 102px);
+    mix-blend-mode: screen;
+    animation: gentleDrift 18s ease-in-out infinite alternate;
+}
+
+/* 3. Peach Bellini Silk (Sunlit Apricot & Velvet Rose) */
+html[data-theme="peach-bellini"][data-scheme="light"] .bg-stage {
+    background: linear-gradient(135deg, #FFDAB9 0%, #F8AD9D 50%, #FFF1E6 100%);
+}
+html[data-theme="peach-bellini"][data-scheme="dark"] .bg-stage {
+    background: linear-gradient(135deg, #1F1116 0%, #3D1E24 52%, #181416 100%);
+}
+html[data-theme="peach-bellini"][data-scheme="light"] .bg-texture {
+    background-image:
+        repeating-radial-gradient(circle at 22% 28%, rgba(255, 255, 255, 0.18) 0 1px, transparent 1px 30px),
+        repeating-radial-gradient(circle at 78% 74%, rgba(255, 241, 230, 0.18) 0 1px, transparent 1px 36px);
+}
+html[data-theme="peach-bellini"][data-scheme="dark"] .bg-texture {
+    background-image:
+        repeating-radial-gradient(circle at 22% 28%, rgba(255, 200, 180, 0.06) 0 1px, transparent 1px 30px),
+        repeating-radial-gradient(circle at 78% 74%, rgba(248, 173, 157, 0.05) 0 1px, transparent 1px 36px);
+}
+
+/* 4. Lilac Sugar Mist (Day Mist & Velvet Amethyst) */
+html[data-theme="lilac-mist"][data-scheme="light"] .bg-stage {
+    background: linear-gradient(135deg, #E5D4EF 0%, #F7D6E0 52%, #FAF7FF 100%);
+}
+html[data-theme="lilac-mist"][data-scheme="dark"] .bg-stage {
+    background: linear-gradient(135deg, #140F1F 0%, #281C3D 52%, #361E3B 100%);
+}
+html[data-theme="lilac-mist"][data-scheme="light"] .bg-texture {
+    background-image:
+        radial-gradient(rgba(155, 92, 168, 0.9) 1.3px, transparent 1.3px),
+        radial-gradient(rgba(235, 118, 165, 0.9) 1.3px, transparent 1.3px);
+    background-size: 36px 36px;
+    background-position: 0 0, 18px 18px;
+    opacity: 0.04;
+}
+html[data-theme="lilac-mist"][data-scheme="dark"] .bg-texture {
+    background-image:
+        radial-gradient(rgba(255, 232, 255, 0.95) 1.2px, transparent 1.2px),
+        radial-gradient(rgba(220, 178, 255, 0.9) 1px, transparent 1px);
+    background-size: 40px 40px;
+    background-position: 0 0, 20px 20px;
+    opacity: 0.14;
+}
+
+/* 5. Caramelized Honey & Espresso (Cream Latte & Dark Roast) */
+html[data-theme="honey-espresso"][data-scheme="light"] .bg-stage {
+    background: linear-gradient(135deg, #FFE599 0%, #F5E6D3 52%, #FFFDF9 100%);
+}
+html[data-theme="honey-espresso"][data-scheme="dark"] .bg-stage {
+    background: linear-gradient(135deg, #17110C 0%, #2C1E14 52%, #3D2A14 100%);
+}
+html[data-theme="honey-espresso"] .bg-texture {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.95' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23p)' opacity='0.48'/%3E%3C/svg%3E");
+    opacity: 0.055;
+    mix-blend-mode: multiply;
+}
+html[data-theme="honey-espresso"][data-scheme="dark"] .bg-texture {
+    opacity: 0.085;
+    mix-blend-mode: soft-light;
+}
+
+/* 6. Vanilla Custard & Dark Chocolate Ganache */
+html[data-theme="custard-ganache"][data-scheme="light"] .bg-stage {
+    background: linear-gradient(135deg, #FFF3B0 0%, #FFCCD5 52%, #E5989B 100%);
+}
+html[data-theme="custard-ganache"][data-scheme="dark"] .bg-stage {
+    background: linear-gradient(135deg, #18100E 0%, #33151B 52%, #2E2216 100%);
+}
+html[data-theme="custard-ganache"][data-scheme="light"] .bg-texture {
+    background: radial-gradient(ellipse at 50% 44%, rgba(255, 255, 255, 0.56) 0%, rgba(255, 255, 255, 0.14) 42%, transparent 72%);
+}
+html[data-theme="custard-ganache"][data-scheme="dark"] .bg-texture {
+    background: radial-gradient(circle at 50% 46%, rgba(255, 214, 130, 0.16) 0%, rgba(255, 180, 140, 0.05) 38%, transparent 68%);
+}
+
+/* 7. Matcha Cream & Midnight Forest */
+html[data-theme="matcha-forest"][data-scheme="light"] .bg-stage {
+    background: linear-gradient(135deg, #FCE1E4 0%, #E2ECE9 52%, #FCF4DD 100%);
+}
+html[data-theme="matcha-forest"][data-scheme="dark"] .bg-stage {
+    background: linear-gradient(135deg, #101916 0%, #1A2E28 52%, #261B24 100%);
+}
+html[data-theme="matcha-forest"][data-scheme="light"] .bg-texture {
+    background-image:
+        radial-gradient(2.5px 2.5px at 14% 22%, rgba(245, 184, 65, 0.65), transparent),
+        radial-gradient(3px 3px at 36% 64%, rgba(255, 210, 110, 0.72), transparent),
+        radial-gradient(2px 2px at 66% 18%, rgba(245, 184, 65, 0.65), transparent),
+        radial-gradient(3px 3px at 84% 58%, rgba(255, 210, 110, 0.7), transparent),
+        radial-gradient(2.5px 2.5px at 52% 82%, rgba(245, 184, 65, 0.65), transparent);
+    animation: fireflyPulse 5s ease-in-out infinite alternate;
+}
+html[data-theme="matcha-forest"][data-scheme="dark"] .bg-texture {
+    background-image:
+        radial-gradient(3.5px 3.5px at 14% 22%, rgba(255, 216, 110, 0.85), transparent),
+        radial-gradient(4px 4px at 36% 64%, rgba(255, 230, 150, 0.78), transparent),
+        radial-gradient(3px 3px at 66% 18%, rgba(255, 216, 110, 0.85), transparent),
+        radial-gradient(4.5px 4.5px at 84% 58%, rgba(255, 224, 130, 0.75), transparent),
+        radial-gradient(3.5px 3.5px at 52% 82%, rgba(255, 216, 110, 0.85), transparent);
+    animation: fireflyPulse 4.5s ease-in-out infinite alternate;
+}
+
+/* 8. Iridescent Pearl & Holographic Obsidian */
+html[data-theme="iridescent-pearl"][data-scheme="light"] .bg-stage {
+    background:
+        radial-gradient(circle at 15% 20%, #FAD2E1 0%, transparent 54%),
+        radial-gradient(circle at 85% 22%, #DFE7FD 0%, transparent 54%),
+        radial-gradient(circle at 76% 84%, #FFF5BA 0%, transparent 56%),
+        radial-gradient(circle at 22% 82%, #EAD7F7 0%, transparent 56%),
+        linear-gradient(135deg, #FAD2E1 0%, #DFE7FD 45%, #FFF5BA 100%);
+}
+html[data-theme="iridescent-pearl"][data-scheme="dark"] .bg-stage {
+    background:
+        radial-gradient(circle at 22% 24%, rgba(59, 24, 55, 0.92) 0%, transparent 54%),
+        radial-gradient(circle at 80% 28%, rgba(34, 26, 66, 0.92) 0%, transparent 56%),
+        radial-gradient(circle at 68% 82%, rgba(51, 40, 21, 0.88) 0%, transparent 54%),
+        #0F1117;
+}
+html[data-theme="iridescent-pearl"][data-scheme="light"] .bg-texture {
+    background: linear-gradient(118deg, transparent 18%, rgba(255, 255, 255, 0.44) 40%, rgba(255, 255, 255, 0.1) 52%, transparent 66%);
+}
+html[data-theme="iridescent-pearl"][data-scheme="dark"] .bg-texture {
+    background: linear-gradient(118deg, transparent 18%, rgba(255, 210, 245, 0.08) 40%, rgba(168, 200, 255, 0.05) 54%, transparent 68%);
+}
+
+/* 9. Bubblegum Spotlight (White Center & Dark Stage) */
+html[data-theme="bubblegum-spotlight"][data-scheme="light"] .bg-stage {
+    background: radial-gradient(circle at 50% 48%, #FFFFFF 0%, #FFAFCC 62%, #CDB4DB 100%);
+}
+html[data-theme="bubblegum-spotlight"][data-scheme="dark"] .bg-stage {
+    background: radial-gradient(circle at 50% 48%, #251F29 0%, #17121B 62%, #110D14 100%);
+}
+html[data-theme="bubblegum-spotlight"][data-scheme="light"] .bg-texture {
+    background-image: radial-gradient(rgba(145, 72, 130, 0.18) 1.6px, transparent 1.6px);
+    background-size: 16px 16px;
+    -webkit-mask-image: radial-gradient(circle at 50% 48%, transparent 26%, rgba(0, 0, 0, 0.9) 82%);
+    mask-image: radial-gradient(circle at 50% 48%, transparent 26%, rgba(0, 0, 0, 0.9) 82%);
+}
+html[data-theme="bubblegum-spotlight"][data-scheme="dark"] .bg-texture {
+    background-image: radial-gradient(rgba(255, 198, 226, 0.12) 1.5px, transparent 1.5px);
+    background-size: 16px 16px;
+    -webkit-mask-image: radial-gradient(circle at 50% 48%, transparent 26%, rgba(0, 0, 0, 0.92) 84%);
+    mask-image: radial-gradient(circle at 50% 48%, transparent 26%, rgba(0, 0, 0, 0.92) 84%);
+}
+
+/* 10. Sakura Breeze & Moonlit Blossom */
+html[data-theme="sakura-breeze"][data-scheme="light"] .bg-stage {
+    background: linear-gradient(145deg, #FFEBF0 0%, #FFF9F2 100%);
+}
+html[data-theme="sakura-breeze"][data-scheme="dark"] .bg-stage {
+    background: linear-gradient(145deg, #13111C 0%, #2B1929 100%);
+}
+html[data-theme="sakura-breeze"][data-scheme="light"] .bg-texture {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'%3E%3Cg fill='%23ff9ec4' fill-opacity='0.22'%3E%3Cpath d='M42 28c8-6 18 2 14 11-4 8-16 8-14-11z'/%3E%3Cpath d='M162 56c10-4 17 7 10 14-7 7-17 2-10-14z'/%3E%3Cpath d='M98 134c9-6 19 3 13 12-5 8-17 6-13-12z'/%3E%3Cpath d='M182 178c8-5 16 4 11 11-5 7-16 4-11-11z'/%3E%3Cpath d='M26 168c9-4 15 6 9 13-6 7-15 2-9-13z'/%3E%3C/g%3E%3C/svg%3E");
+    background-size: 220px 220px;
+    animation: petalDrift 26s linear infinite;
+}
+html[data-theme="sakura-breeze"][data-scheme="dark"] .bg-texture {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'%3E%3Cg fill='%23ffd8ea' fill-opacity='0.14'%3E%3Cpath d='M42 28c8-6 18 2 14 11-4 8-16 8-14-11z'/%3E%3Cpath d='M162 56c10-4 17 7 10 14-7 7-17 2-10-14z'/%3E%3Cpath d='M98 134c9-6 19 3 13 12-5 8-17 6-13-12z'/%3E%3Cpath d='M182 178c8-5 16 4 11 11-5 7-16 4-11-11z'/%3E%3Cpath d='M26 168c9-4 15 6 9 13-6 7-15 2-9-13z'/%3E%3C/g%3E%3C/svg%3E");
+    background-size: 220px 220px;
+    animation: petalDrift 26s linear infinite;
+}
+
+/* 11. Champagne Gold & Noir Satin */
+html[data-theme="champagne-noir"][data-scheme="light"] .bg-stage {
+    background: linear-gradient(135deg, #FAF6F0 0%, #F3DCE0 50%, #FFF4CC 100%);
+}
+html[data-theme="champagne-noir"][data-scheme="dark"] .bg-stage {
+    background: linear-gradient(135deg, #121214 0%, #241E1A 50%, #29191E 100%);
+}
+html[data-theme="champagne-noir"][data-scheme="light"] .bg-texture {
+    background-image: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.36) 0 1px, transparent 1px 22px);
+}
+html[data-theme="champagne-noir"][data-scheme="dark"] .bg-texture {
+    background-image: repeating-linear-gradient(135deg, rgba(255, 224, 196, 0.055) 0 1px, transparent 1px 22px);
+}
+
+/* 12. Frosted Glass Grid (Day Studio & Dark Blueprint) */
+html[data-theme="frosted-grid"][data-scheme="light"] .bg-stage {
+    background: linear-gradient(135deg, #FFE8E5 0%, #FFF8D6 100%);
+}
+html[data-theme="frosted-grid"][data-scheme="dark"] .bg-stage {
+    background: linear-gradient(135deg, #14131A 0%, #241D26 100%);
+}
+html[data-theme="frosted-grid"][data-scheme="light"] .bg-texture {
+    background-image:
+        linear-gradient(to right, rgba(255, 255, 255, 0.42) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.42) 1px, transparent 1px);
+    background-size: 32px 32px;
+}
+html[data-theme="frosted-grid"][data-scheme="dark"] .bg-texture {
+    background-image:
+        linear-gradient(to right, rgba(255, 228, 244, 0.055) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 228, 244, 0.055) 1px, transparent 1px);
+    background-size: 32px 32px;
+}
+
+@keyframes gentleDrift {
+    0% { transform: translate3d(0, 0, 0) scale(1); }
+    100% { transform: translate3d(2%, -2%, 0) scale(1.04); }
+}
+
+@keyframes fireflyPulse {
+    0% { opacity: 0.45; transform: translateY(0px); }
+    100% { opacity: 0.95; transform: translateY(-6px); }
+}
+
+@keyframes petalDrift {
+    0% { background-position: 0 0; }
+    100% { background-position: 220px 220px; }
+}
+
+/* ==========================================================================
+   Top-Right Theme Changer & Light/Dark Toggle UI
+   ========================================================================== */
+
+.hud-top-right {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+}
+
+.theme-controls {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 4px;
+    opacity: 0.82;
+    transition: opacity 0.25s ease, transform 0.2s ease;
+}
+
+.theme-controls:hover,
+body.has-bloomed .theme-controls {
+    opacity: 1;
+}
+
+.scheme-toggle-btn,
+.theme-picker-btn {
+    border: none;
+    background: transparent;
+    color: var(--ink-plum);
+    font-family: var(--font-display);
+    font-size: 0.8rem;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: background 0.2s ease, transform 0.16s ease;
+}
+
+.scheme-toggle-btn:hover,
+.theme-picker-btn:hover {
+    background: var(--btn-hover-bg);
+}
+
+.scheme-toggle-btn:active,
+.theme-picker-btn:active {
+    transform: scale(0.95);
+}
+
+/* Theme Popover Gallery */
+.theme-popover {
+    position: fixed;
+    top: 64px;
+    right: max(16px, env(safe-area-inset-right));
+    width: min(410px, calc(100vw - 28px));
+    max-height: min(76vh, 560px);
+    padding: 16px;
+    z-index: 38;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    transition: opacity 0.24s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.theme-popover.is-hidden {
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(-8px) scale(0.97);
+}
+
+.theme-popover-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding-right: 30px;
+}
+
+.theme-popover-title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 1.02rem;
+}
+
+.scheme-segmented {
+    display: inline-flex;
+    padding: 3px;
+    border-radius: 999px;
+    background: rgba(128, 80, 110, 0.12);
+    border: 1px solid var(--glass-border);
+    gap: 2px;
+}
+
+.scheme-seg-btn {
+    border: none;
+    background: transparent;
+    color: var(--ink-soft);
+    font-family: var(--font-display);
+    font-size: 0.74rem;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background 0.2s ease, color 0.2s ease;
+}
+
+.scheme-seg-btn.is-active {
+    background: var(--active-pill-bg);
+    color: var(--active-pill-ink);
+}
+
+.theme-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    overflow-y: auto;
+    padding-right: 2px;
+}
+
+.theme-swatch-card {
+    border: 1.5px solid var(--pantry-border);
+    background: var(--pantry-bg);
+    color: var(--ink-plum);
+    border-radius: 16px;
+    padding: 8px;
+    text-align: left;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    transition: transform 0.16s ease, background 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.theme-swatch-card:hover {
+    transform: translateY(-1px);
+    background: var(--pantry-hover-bg);
+}
+
+.theme-swatch-card.is-selected {
+    border-color: var(--accent-rose);
+    box-shadow: 0 0 0 2px rgba(255, 107, 158, 0.28);
+    background: var(--pantry-hover-bg);
+}
+
+.theme-swatch-preview {
+    width: 100%;
+    height: 36px;
+    border-radius: 11px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+}
+
+.theme-swatch-name {
+    font-family: var(--font-display);
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.18;
+}
+
+.theme-swatch-sub {
+    font-size: 0.66rem;
+    color: var(--ink-soft);
+    line-height: 1.2;
+}
+
+@media (max-width: 640px) {
+    .theme-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .theme-popover {
+        top: 60px;
+        left: 14px;
+        right: 14px;
+        width: auto;
+    }
+
+    .theme-picker-label {
+        display: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .bg-texture {
+        animation: none !important;
+    }
+}

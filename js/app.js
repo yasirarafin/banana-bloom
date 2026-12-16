@@ -5,10 +5,17 @@
     'use strict';
 
     const DATA = window.BANANA_DATA || { forms: [], products: [] };
+    const THEMES = window.BANANA_THEMES || [];
+    const THEME_MAP = new Map(THEMES.map((t) => [t.id, t]));
     const FORMS = DATA.forms || [];
     const PRODUCTS = DATA.products || [];
     const ALL_ITEMS = new Map([...FORMS, ...PRODUCTS].map((item) => [item.id, item]));
-    const MAX_ACTIVE_NODES = 26;
+    const APP_MODE = document.body.dataset.mode === 'stack' ? 'stack' : 'tree';
+    const IS_STACK = APP_MODE === 'stack';
+    const MAX_ACTIVE_NODES = IS_STACK ? 32 : 26;
+    const DISCOVERY_STORAGE_KEY = 'banana_bloom_discovered_v1';
+    const THEME_STORAGE_KEY = 'banana_bloom_theme_v1';
+    const SCHEME_STORAGE_KEY = 'banana_bloom_scheme_v1';
 
     // =========================================================================
     // Soft Synthesized Web Audio Engine (Zero audio file downloads)
@@ -254,6 +261,7 @@
     const trackerBtn = document.getElementById('tracker-btn');
     const trackerText = document.getElementById('tracker-text');
 
+    const btnDropTwo = document.getElementById('btn-drop-two');
     const btnShake = document.getElementById('btn-shake');
     const btnGravity = document.getElementById('btn-gravity');
     const gravityLabel = document.getElementById('gravity-label');
@@ -279,17 +287,37 @@
     const drawerSubEl = document.getElementById('drawer-sub');
     const celebrationToastEl = document.getElementById('celebration-toast');
 
+    const btnSchemeToggle = document.getElementById('btn-scheme-toggle');
+    const schemeIconEl = document.getElementById('scheme-icon');
+    const btnThemePicker = document.getElementById('btn-theme-picker');
+    const themePopoverEl = document.getElementById('theme-popover');
+    const themePopoverCloseBtn = document.getElementById('theme-popover-close');
+    const btnSchemeLight = document.getElementById('btn-scheme-light');
+    const btnSchemeDark = document.getElementById('btn-scheme-dark');
+    const themeGridEl = document.getElementById('theme-grid');
+    const metaThemeColorEl = document.getElementById('meta-theme-color');
+
     const sound = new SoundEngine();
     const fx = new ParticleFX(document.getElementById('fx-canvas'));
 
     let nodeSeq = 0;
     let hasBloomed = false;
-    let celebratedAll = false;
     let activeInfoNodeId = null;
 
     // Metadata mirror for each live physics node
     const treeMeta = new Map(); // nodeId -> { id, itemId, parentId, childrenIds: [], depth, createdOrder }
     const discoveredProductIds = new Set();
+    try {
+        const saved = JSON.parse(sessionStorage.getItem(DISCOVERY_STORAGE_KEY) || '[]');
+        if (Array.isArray(saved)) {
+            saved.forEach((id) => {
+                if (ALL_ITEMS.has(id)) discoveredProductIds.add(id);
+            });
+        }
+    } catch (_) {
+        // Ignore storage errors
+    }
+    let celebratedAll = discoveredProductIds.size >= PRODUCTS.length;
     let productBag = [];
     let formBag = [];
 
@@ -429,6 +457,11 @@
         const before = discoveredProductIds.size;
         discoveredProductIds.add(item.id);
         if (discoveredProductIds.size !== before) {
+            try {
+                sessionStorage.setItem(DISCOVERY_STORAGE_KEY, JSON.stringify(Array.from(discoveredProductIds)));
+            } catch (_) {
+                // Ignore storage errors
+            }
             updateTrackerUI();
             if (discoveredProductIds.size === PRODUCTS.length && !celebratedAll) {
                 celebratedAll = true;
@@ -458,17 +491,22 @@
 
     function enforceNodeCap() {
         while (treeMeta.size > MAX_ACTIVE_NODES) {
-            // Find oldest leaf node that is NOT root and NOT currently inspected in info card
+            // Find oldest eligible node (leaf-only in Tree mode, oldest fallen in Stack mode)
             let candidate = null;
             for (const meta of treeMeta.values()) {
                 if (meta.nodeId === physics.rootId) continue;
                 if (meta.nodeId === activeInfoNodeId) continue;
-                if (meta.childrenIds.length === 0) {
+                if (IS_STACK || meta.childrenIds.length === 0) {
                     candidate = meta;
                     break;
                 }
             }
             if (!candidate) break;
+
+            if (IS_STACK) {
+                const cPhys = physics.nodes.get(candidate.nodeId);
+                if (cPhys) fx.burst(cPhys.x, cPhys.y, 6, 2.2);
+            }
 
             if (candidate.parentId && treeMeta.has(candidate.parentId)) {
                 const parentMeta = treeMeta.get(candidate.parentId);
@@ -526,8 +564,18 @@
             el.dataset.nodeId = childId;
             stageEl.appendChild(el);
 
-            const launchVx = side * (4.2 + Math.random() * 2.8);
-            const launchVy = -(4.8 + Math.random() * 2.6);
+            let launchVx = side * (4.2 + Math.random() * 2.8);
+            let launchVy = -(4.8 + Math.random() * 2.6);
+
+            if (IS_STACK) {
+                if (parentPhys.isRoot) {
+                    launchVx = side * (3.6 + Math.random() * 2.8);
+                    launchVy = -(2.8 + Math.random() * 2.2);
+                } else {
+                    launchVx = side * (2.6 + Math.random() * 2.4);
+                    launchVy = -(6.8 + Math.random() * 2.8);
+                }
+            }
 
             physics.addNode({
                 id: childId,
@@ -594,6 +642,12 @@
             physics.setRootBloomed();
             setTimeout(() => physNode.el.classList.remove('is-popping'), 520);
 
+            spawnTwoChildren(nodeId);
+            return;
+        }
+
+        // In Stack Mode, clicking any node (top bunch or stacked item) drops 2 more items
+        if (IS_STACK) {
             spawnTwoChildren(nodeId);
             return;
         }
@@ -787,6 +841,7 @@
     const physics = new BananaPhysics({
         stageEl,
         edgeLayerEl,
+        mode: APP_MODE,
         onSparkle: (x, y, count) => fx.burst(x, y, count, 2.2),
         onBounce: (intensity) => sound.playBounce(intensity),
         onNodeClick: handleNodeClick,
@@ -795,6 +850,14 @@
     });
 
     // Wire HUD Controls
+    if (btnDropTwo) {
+        btnDropTwo.addEventListener('click', () => {
+            if (physics.rootId) {
+                spawnTwoChildren(physics.rootId);
+            }
+        });
+    }
+
     btnShake.addEventListener('click', () => {
         physics.shake();
         fx.burst(window.innerWidth * 0.5, window.innerHeight * 0.3, 12, 4.2);
@@ -827,6 +890,108 @@
         }
     });
 
+    function applyThemeState(themeId, scheme) {
+        const validTheme = THEME_MAP.has(themeId) ? themeId : 'strawberry-milkshake';
+        const validScheme = scheme === 'dark' ? 'dark' : 'light';
+
+        document.documentElement.dataset.theme = validTheme;
+        document.documentElement.dataset.scheme = validScheme;
+
+        const themeObj = THEME_MAP.get(validTheme);
+        if (themeObj && metaThemeColorEl) {
+            metaThemeColorEl.setAttribute('content', validScheme === 'dark' ? themeObj.darkMeta : themeObj.lightMeta);
+        }
+
+        if (schemeIconEl) {
+            schemeIconEl.textContent = validScheme === 'dark' ? '🌙' : '☀️';
+        }
+        if (btnSchemeLight) btnSchemeLight.classList.toggle('is-active', validScheme === 'light');
+        if (btnSchemeDark) btnSchemeDark.classList.toggle('is-active', validScheme === 'dark');
+
+        if (themeGridEl) {
+            themeGridEl.querySelectorAll('.theme-swatch-card').forEach((card) => {
+                card.classList.toggle('is-selected', card.dataset.themeId === validTheme);
+            });
+        }
+
+        try {
+            localStorage.setItem(THEME_STORAGE_KEY, validTheme);
+            localStorage.setItem(SCHEME_STORAGE_KEY, validScheme);
+        } catch (_) {
+            // Ignore storage errors
+        }
+    }
+
+    function openThemePopover() {
+        if (!themePopoverEl) return;
+        themePopoverEl.classList.remove('is-hidden');
+        themePopoverEl.setAttribute('aria-hidden', 'false');
+        if (btnThemePicker) btnThemePicker.setAttribute('aria-expanded', 'true');
+    }
+
+    function closeThemePopover() {
+        if (!themePopoverEl) return;
+        themePopoverEl.classList.add('is-hidden');
+        themePopoverEl.setAttribute('aria-hidden', 'true');
+        if (btnThemePicker) btnThemePicker.setAttribute('aria-expanded', 'false');
+    }
+
+    if (btnSchemeToggle) {
+        btnSchemeToggle.addEventListener('click', () => {
+            const currentTheme = document.documentElement.dataset.theme || 'strawberry-milkshake';
+            const nextScheme = document.documentElement.dataset.scheme === 'dark' ? 'light' : 'dark';
+            applyThemeState(currentTheme, nextScheme);
+            sound.playMorph();
+        });
+    }
+
+    if (btnThemePicker) {
+        btnThemePicker.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const isHidden = themePopoverEl.classList.contains('is-hidden');
+            if (isHidden) {
+                openThemePopover();
+            } else {
+                closeThemePopover();
+            }
+        });
+    }
+
+    if (themePopoverCloseBtn) {
+        themePopoverCloseBtn.addEventListener('click', closeThemePopover);
+    }
+
+    if (btnSchemeLight) {
+        btnSchemeLight.addEventListener('click', () => {
+            applyThemeState(document.documentElement.dataset.theme, 'light');
+            sound.playBloom();
+        });
+    }
+
+    if (btnSchemeDark) {
+        btnSchemeDark.addEventListener('click', () => {
+            applyThemeState(document.documentElement.dataset.theme, 'dark');
+            sound.playBloom();
+        });
+    }
+
+    if (themeGridEl) {
+        themeGridEl.addEventListener('click', (e) => {
+            const card = e.target.closest('.theme-swatch-card');
+            if (!card) return;
+            const currentScheme = document.documentElement.dataset.scheme || 'light';
+            applyThemeState(card.dataset.themeId, currentScheme);
+            sound.playBloom();
+        });
+    }
+
+    document.addEventListener('click', (e) => {
+        if (!themePopoverEl || themePopoverEl.classList.contains('is-hidden')) return;
+        if (!themePopoverEl.contains(e.target) && !e.target.closest('.theme-controls')) {
+            closeThemePopover();
+        }
+    });
+
     infoCloseBtn.addEventListener('click', closeInfoCard);
     trackerBtn.addEventListener('click', openDrawer);
     drawerCloseBtn.addEventListener('click', closeDrawer);
@@ -838,10 +1003,15 @@
         if (e.key === 'Escape') {
             closeInfoCard();
             closeDrawer();
+            closeThemePopover();
         }
     });
 
     // Boot
+    applyThemeState(
+        document.documentElement.dataset.theme || 'strawberry-milkshake',
+        document.documentElement.dataset.scheme || 'light'
+    );
     initRootNode();
     updateTrackerUI();
     physics.start();
